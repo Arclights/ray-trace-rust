@@ -7,7 +7,7 @@ use crate::utils::random_float_range;
 
 const S: f32 = 1e-8;
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub struct Vec3 {
     e: [f32; 3],
 }
@@ -41,7 +41,7 @@ impl Vec3 {
         self.length_squared().sqrt()
     }
 
-    pub fn dot(&self, v: &Vec3) -> f32 {
+    pub fn dot(self, v: Vec3) -> f32 {
         self.e[0] * v.e[0] + self.e[1] * v.e[1] + self.e[2] * v.e[2]
     }
 
@@ -53,7 +53,7 @@ impl Vec3 {
         )
     }
 
-    pub fn unit_vector(&self) -> Vec3 {
+    pub fn unit_vector(self) -> Vec3 {
         let length = self.length();
         self / length
     }
@@ -88,11 +88,11 @@ impl Vec3 {
             .fold(true, |accum, item| accum && item)
     }
 
-    pub fn reflect(&self, n: &Vec3) -> Vec3 {
-        self - &(n * self.dot(n) * 2.0)
+    pub fn reflect(self, n: Vec3) -> Vec3 {
+        self - n * self.dot(n) * 2.0
     }
 
-    pub fn refract(&self, n: &Vec3, etai_over_etat: f32) -> Vec3 {
+    pub fn refract(self, n: Vec3, etai_over_etat: f32) -> Vec3 {
         let cos_theta = self.neg().dot(n).min(1.0);
         let r_out_perp = (self + n * cos_theta) * etai_over_etat;
         let r_out_parallel = n * -(1.0 - r_out_perp.length_squared()).abs().sqrt();
@@ -116,14 +116,6 @@ impl Vec3 {
 }
 
 impl Neg for Vec3 {
-    type Output = Vec3;
-
-    fn neg(self) -> Self::Output {
-        (&self).neg()
-    }
-}
-
-impl Neg for &Vec3 {
     type Output = Vec3;
 
     fn neg(self) -> Self::Output {
@@ -171,51 +163,11 @@ impl Add<Vec3> for Vec3 {
     type Output = Vec3;
 
     fn add(self, rhs: Vec3) -> Self::Output {
-        &self + rhs
-    }
-}
-
-impl Add<Vec3> for &Vec3 {
-    type Output = Vec3;
-
-    fn add(self, rhs: Vec3) -> Self::Output {
-        self + &rhs
-    }
-}
-
-impl Add<&Vec3> for &Vec3 {
-    type Output = Vec3;
-
-    fn add(self, rhs: &Vec3) -> Self::Output {
         Vec3::new(self.e[0] + rhs.e[0], self.e[1] + rhs.e[1], self.e[2] + rhs.e[2])
     }
 }
 
 impl Sub for Vec3 {
-    type Output = Vec3;
-
-    fn sub(self, rhs: Self) -> Self::Output {
-        self - &rhs
-    }
-}
-
-impl Sub<&Vec3> for Vec3 {
-    type Output = Vec3;
-
-    fn sub(self, rhs: &Vec3) -> Self::Output {
-        &self - rhs
-    }
-}
-
-impl Sub<Vec3> for &Vec3 {
-    type Output = Vec3;
-
-    fn sub(self, rhs: Vec3) -> Self::Output {
-        self - &rhs
-    }
-}
-
-impl Sub for &Vec3 {
     type Output = Vec3;
 
     fn sub(self, rhs: Self) -> Self::Output {
@@ -235,27 +187,11 @@ impl Mul<f32> for Vec3 {
     type Output = Vec3;
 
     fn mul(self, rhs: f32) -> Self::Output {
-        &self * rhs
-    }
-}
-
-impl Mul<f32> for &Vec3 {
-    type Output = Vec3;
-
-    fn mul(self, rhs: f32) -> Self::Output {
         Vec3::new(self.e[0] * rhs, self.e[1] * rhs, self.e[2] * rhs)
     }
 }
 
 impl Div<f32> for Vec3 {
-    type Output = Vec3;
-
-    fn div(self, rhs: f32) -> Self::Output {
-        &self / rhs
-    }
-}
-
-impl Div<f32> for &Vec3 {
     type Output = Vec3;
 
     fn div(self, rhs: f32) -> Self::Output {

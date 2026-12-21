@@ -26,14 +26,14 @@ impl Camera {
         let viewport_height = 2.0 * h;
         let viewport_width = aspect_ratio * viewport_height;
 
-        let w = (&look_from - &look_at).unit_vector();
+        let w = (look_from - look_at).unit_vector();
         let u = view_up.cross(&w).unit_vector();
         let v = w.cross(&u);
 
-        let horizontal = &u * viewport_width * focus_distance;
-        let vertical = &v * viewport_height * focus_distance;
+        let horizontal = u * viewport_width * focus_distance;
+        let vertical = v * viewport_height * focus_distance;
         Camera {
-            lower_left_corner: &look_from - &horizontal / 2.0 - &vertical / 2.0 - &w * focus_distance,
+            lower_left_corner: look_from - horizontal / 2.0 - vertical / 2.0 - w * focus_distance,
             origin: look_from,
             horizontal,
             vertical,
@@ -45,11 +45,11 @@ impl Camera {
 
     pub fn get_ray(&self, s: f32, t: f32) -> Ray {
         let rd = Vec3::random_in_unit_disc() * self.lens_radius;
-        let offset = &self.u * rd.x() + &self.v * rd.y();
+        let offset = self.u * rd.x() + self.v * rd.y();
 
         Ray::new(
-            &self.origin + &offset,
-            &self.lower_left_corner + &self.horizontal * s + &self.vertical * t - &self.origin - offset,
+            self.origin + offset,
+            self.lower_left_corner + self.horizontal * s + self.vertical * t - self.origin - offset,
         )
     }
 }

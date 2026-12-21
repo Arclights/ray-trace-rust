@@ -1,7 +1,6 @@
 use std::ops::Deref;
-
-use crate::{Point3, Ray, Vec3};
 use crate::hittable::{HitRecord, Hittable};
+use crate::{Point3, Ray, Vec3};
 use crate::material::{DEFAULT_LAMBERTIAN, Material};
 
 pub struct Sphere<'a> {
@@ -18,9 +17,9 @@ impl<'a> Sphere<'_> {
 
 impl Hittable for Sphere<'_> {
     fn hit<'a>(self: &'a Self, ray: &Ray, t_min: f32, t_max: f32) -> HitRecord<'a> {
-        let oc = &ray.orig - &self.center;
+        let oc = ray.orig - self.center;
         let a = ray.dir.length_squared();
-        let half_b = oc.dot(&ray.dir);
+        let half_b = oc.dot(ray.dir);
         let c = oc.length_squared() - self.radius * self.radius;
 
         let discriminant = half_b * half_b - a * c;
@@ -55,7 +54,7 @@ impl Hittable for Sphere<'_> {
 
         let t = root;
         let p = ray.at(t);
-        let outward_normal = (&p - &self.center) / self.radius;
+        let outward_normal = (p - self.center) / self.radius;
 
         let (front_face, normal) = HitRecord::get_face_normal(ray, outward_normal);
 

@@ -105,7 +105,7 @@ fn setup_sample_camera(aspect_ratio: f32) -> Camera {
     let look_from = Point3::new(3.0, 3.0, 2.0);
     let look_at = Point3::new(0.0, 0.0, -1.0);
     let vertical_up = Vec3::new(0.0, 1.0, 0.0);
-    let dist_to_focus = (&look_from - &look_at).length();
+    let dist_to_focus = (look_from - look_at).length();
     let aperture = 2.0;
 
     Camera::new(
@@ -229,7 +229,7 @@ fn setup_final_world() -> HittableList<Sphere<'static>> {
             let choose_material = random_float();
             let center = Point3::new(a as f32 + 0.9 * random_float(), 0.2, b as f32 + 0.9 * random_float());
 
-            if (&center - Point3::new(4.0, 0.2, 0.0)).length() > 0.9 {
+            if (center - Point3::new(4.0, 0.2, 0.0)).length() > 0.9 {
                 if choose_material < 0.8 {
                     // Diffuse
                     let albedo = Color::random() * Color::random();
