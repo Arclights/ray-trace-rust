@@ -25,5 +25,5 @@ impl HitRecord<'_> {
 }
 
 pub trait Hittable {
-    fn hit<'a>(self: &'a Self, ray: &Ray, t_min: f32, t_max: f32) -> HitRecord;
+    fn hit<'a>(self: &'a Self, ray: &Ray, t_min: f32, t_max: f32) -> HitRecord<'a>;
 }

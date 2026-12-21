@@ -18,7 +18,7 @@ impl<H: Hittable> HittableList<H> {
 }
 
 impl<H: Hittable> Hittable for HittableList<H> {
-    fn hit<'a>(self: &'a Self, ray: &Ray, t_min: f32, t_max: f32) -> HitRecord {
+    fn hit<'a>(self: &'a Self, ray: &Ray, t_min: f32, t_max: f32) -> HitRecord<'a> {
         let mut closest_so_far = t_max;
         let mut tmp_rec = HitRecord {
             p: Vec3::origin(),

@@ -17,7 +17,7 @@ impl<'a> Sphere<'_> {
 }
 
 impl Hittable for Sphere<'_> {
-    fn hit<'a>(self: &'a Self, ray: &Ray, t_min: f32, t_max: f32) -> HitRecord {
+    fn hit<'a>(self: &'a Self, ray: &Ray, t_min: f32, t_max: f32) -> HitRecord<'a> {
         let oc = &ray.orig - &self.center;
         let a = ray.dir.length_squared();
         let half_b = oc.dot(&ray.dir);
