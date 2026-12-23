@@ -1,3 +1,4 @@
+use crate::interval::Interval;
 use crate::{Ray, Vec3};
 use crate::hittable::{HitRecord, Hittable};
 use crate::material::DEFAULT_LAMBERTIAN;
@@ -18,8 +19,8 @@ impl<H: Hittable> HittableList<H> {
 }
 
 impl<H: Hittable> Hittable for HittableList<H> {
-    fn hit<'a>(self: &'a Self, ray: &Ray, t_min: f32, t_max: f32) -> HitRecord<'a> {
-        let mut closest_so_far = t_max;
+    fn hit<'a>(self: &'a Self, ray: &Ray, t: Interval) -> HitRecord<'a> {
+        let mut closest_so_far = t.max;
         let mut tmp_rec = HitRecord {
             p: Vec3::origin(),
             normal: Vec3::origin(),
@@ -30,7 +31,7 @@ impl<H: Hittable> Hittable for HittableList<H> {
         };
 
         for object in self.objects.iter() {
-            let rec = object.hit(ray, t_min, closest_so_far);
+            let rec = object.hit(ray, Interval::new(t.min, closest_so_far));
             if rec.is_hit {
                 closest_so_far = rec.t;
                 tmp_rec = rec;

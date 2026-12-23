@@ -1,20 +1,31 @@
-use crate::utils::clamp;
+use crate::interval::Interval;
 use crate::Vec3;
 
 pub type Color = Vec3;
 
 impl Color {
-    pub fn write_color(self, sample_per_pixel: i32) {
-        let scale = 1.0 / (sample_per_pixel as f32);
-        
-        let r = (scale * self.x()).sqrt();
-        let g = (scale * self.y()).sqrt();
-        let b = (scale * self.z()).sqrt();
+    pub fn write_color(self) {
+        let mut r = self.x();
+        let mut g = self.y();
+        let mut b = self.z();
 
-        println!("{} {} {}",
-                 (256.0 * clamp(r, 0.0, 0.999)) as i32,
-                 (256.0 * clamp(g, 0.0, 0.999)) as i32,
-                 (256.0 * clamp(b, 0.0, 0.999)) as i32
-        )
+        r = linear_to_gamma(r);
+        g = linear_to_gamma(g);
+        b = linear_to_gamma(b);
+
+        let intensity = Interval::new(0.0, 0.999);
+        r = 256.0 * intensity.clamp(r);
+        g = 256.0 * intensity.clamp(g);
+        b = 256.0 * intensity.clamp(b);
+
+        println!("{} {} {}", r as i32, g as i32, b as i32)
+    }
+}
+
+fn linear_to_gamma(linear_component: f32) -> f32 {
+    if linear_component > 0.0 {
+        linear_component.sqrt()
+    } else {
+        0.0
     }
 }

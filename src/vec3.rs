@@ -63,7 +63,11 @@ impl Vec3 {
     }
 
     pub fn random_range(min: f32, max: f32) -> Vec3 {
-        Vec3::new(random_float_range(min, max), random_float_range(min, max), random_float_range(min, max))
+        Vec3::new(
+            random_float_range(min, max),
+            random_float_range(min, max),
+            random_float_range(min, max),
+        )
     }
 
     pub fn random_in_unit_sphere() -> Vec3 {
@@ -78,12 +82,19 @@ impl Vec3 {
     }
 
     pub fn random_unit_vector() -> Vec3 {
-        Vec3::random_in_unit_sphere().unit_vector()
+        loop {
+            let p = Vec3::random_range(-1.0, 1.0);
+            let length_squared = p.length_squared();
+            if 1e-160 < length_squared && length_squared <= 1.0 {
+                return p / length_squared.sqrt();
+            }
+        }
     }
 
     pub fn near_zero(&self) -> bool {
         // Return true if the vector is close to zero in all dimensions.
-        self.e.iter()
+        self.e
+            .iter()
             .map(|item| item < &S)
             .fold(true, |accum, item| accum && item)
     }
@@ -106,9 +117,7 @@ impl Vec3 {
                 random_float_range(-1.0, 1.0),
                 0.0,
             );
-            if p.length_squared() >= 1.0 {
-                continue;
-            } else {
+            if p.length_squared() < 1.0 {
                 return p;
             }
         }
@@ -119,7 +128,9 @@ impl Neg for Vec3 {
     type Output = Vec3;
 
     fn neg(self) -> Self::Output {
-        Vec3 { e: [-self.e[0], -self.e[1], -self.e[2]] }
+        Vec3 {
+            e: [-self.e[0], -self.e[1], -self.e[2]],
+        }
     }
 }
 
@@ -163,7 +174,11 @@ impl Add<Vec3> for Vec3 {
     type Output = Vec3;
 
     fn add(self, rhs: Vec3) -> Self::Output {
-        Vec3::new(self.e[0] + rhs.e[0], self.e[1] + rhs.e[1], self.e[2] + rhs.e[2])
+        Vec3::new(
+            self.e[0] + rhs.e[0],
+            self.e[1] + rhs.e[1],
+            self.e[2] + rhs.e[2],
+        )
     }
 }
 
@@ -171,7 +186,11 @@ impl Sub for Vec3 {
     type Output = Vec3;
 
     fn sub(self, rhs: Self) -> Self::Output {
-        Vec3::new(self.e[0] - rhs.e[0], self.e[1] - rhs.e[1], self.e[2] - rhs.e[2])
+        Vec3::new(
+            self.e[0] - rhs.e[0],
+            self.e[1] - rhs.e[1],
+            self.e[2] - rhs.e[2],
+        )
     }
 }
 
@@ -179,7 +198,19 @@ impl Mul for Vec3 {
     type Output = Vec3;
 
     fn mul(self, rhs: Self) -> Self::Output {
-        Vec3::new(self.e[0] * rhs.e[0], self.e[1] * rhs.e[1], self.e[2] * rhs.e[2])
+        Vec3::new(
+            self.e[0] * rhs.e[0],
+            self.e[1] * rhs.e[1],
+            self.e[2] * rhs.e[2],
+        )
+    }
+}
+
+impl Mul<i32> for Vec3 {
+    type Output = Vec3;
+
+    fn mul(self, rhs: i32) -> Self::Output {
+        self * (rhs as f32)
     }
 }
 

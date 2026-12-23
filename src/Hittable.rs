@@ -1,5 +1,6 @@
-use crate::{Point3, Ray, Vec3};
+use crate::interval::Interval;
 use crate::material::Material;
+use crate::{Point3, Ray, Vec3};
 
 #[derive(Clone)]
 pub struct HitRecord<'a> {
@@ -25,5 +26,5 @@ impl HitRecord<'_> {
 }
 
 pub trait Hittable {
-    fn hit<'a>(self: &'a Self, ray: &Ray, t_min: f32, t_max: f32) -> HitRecord<'a>;
+    fn hit<'a>(self: &'a Self, ray: &Ray, t: Interval) -> HitRecord<'a>;
 }
