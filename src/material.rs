@@ -1,75 +1,44 @@
 use crate::{random_float, Color, HitRecord, Ray, Vec3};
 
-pub trait Material {
-    fn scatter(&self, ray_in: &Ray, rec: &HitRecord) -> (Ray, Color, bool);
+#[derive(Clone, Copy)]
+pub enum Material {
+    Lambertian { albedo: Color },
+    Metal { albedo: Color, fuzz: f32 },
+    Dielectric { refraction_index: f32 },
 }
 
-pub struct Lambertian {
-    albedo: Color,
-}
+impl Material {
+    pub fn scatter(&self, ray_in: &Ray, rec: &HitRecord) -> Option<(Ray, Color)> {
+        match *self {
+            Material::Lambertian { albedo } => {
+                let scatter_direction = get_scatter_direction(rec);
+                Some((Ray::new(rec.p, scatter_direction), albedo))
+            }
+            Material::Metal { albedo, fuzz } => {
+                let reflected = ray_in.dir.unit_vector().reflect(rec.normal);
+                let scattered =
+                    Ray::new(rec.p, reflected + Vec3::random_in_unit_sphere() * fuzz);
+                if scattered.dir.dot(rec.normal) > 0.0 {
+                    Some((scattered, albedo))
+                } else {
+                    None
+                }
+            }
+            Material::Dielectric { refraction_index } => {
+                let attenuation = Color::new(1.0, 1.0, 1.0);
+                let ri = if rec.front_face {
+                    1.0 / refraction_index
+                } else {
+                    refraction_index
+                };
 
-impl Lambertian {
-    pub const fn new(color: Color) -> Lambertian {
-        Lambertian { albedo: color }
-    }
-}
+                let direction = get_direction(ray_in, rec.normal, ri);
 
-pub const DEFAULT_LAMBERTIAN: Lambertian = Lambertian::new(Color::new(0.0, 0.0, 0.0));
+                let scattered = Ray::new(rec.p, direction);
 
-impl Material for Lambertian {
-    fn scatter(&self, _ray_in: &Ray, rec: &HitRecord) -> (Ray, Color, bool) {
-        let scatter_direction = get_scatter_direction(rec);
-        (Ray::new(rec.p, scatter_direction), self.albedo, true)
-    }
-}
-
-pub struct Metal {
-    albedo: Color,
-    fuzz: f32,
-}
-
-impl Metal {
-    pub fn new(color: Color, f: f32) -> Metal {
-        Metal {
-            albedo: color,
-            fuzz: if f < 1.0 { f } else { 1.0 },
+                Some((scattered, attenuation))
+            }
         }
-    }
-}
-
-impl Material for Metal {
-    fn scatter(&self, ray_in: &Ray, rec: &HitRecord) -> (Ray, Color, bool) {
-        let reflected = ray_in.dir.unit_vector().reflect(rec.normal);
-        let scattered = Ray::new(rec.p, reflected + Vec3::random_in_unit_sphere() * self.fuzz);
-        let is_scattered = scattered.dir.dot(rec.normal) > 0.0;
-        (scattered, self.albedo, is_scattered)
-    }
-}
-
-pub struct Dielectric {
-    refraction_index: f32,
-}
-
-impl Dielectric {
-    pub fn new(refraction_index: f32) -> Dielectric {
-        Dielectric { refraction_index }
-    }
-}
-
-impl Material for Dielectric {
-    fn scatter(&self, ray_in: &Ray, rec: &HitRecord) -> (Ray, Color, bool) {
-        let attenuation = Color::new(1.0, 1.0, 1.0);
-        let ri = if rec.front_face {
-            1.0 / self.refraction_index
-        } else {
-            self.refraction_index
-        };
-
-        let direction = get_direction(ray_in, rec.normal, ri);
-
-        let scattered = Ray::new(rec.p, direction);
-
-        (scattered, attenuation, true)
     }
 }
 

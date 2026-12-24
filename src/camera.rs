@@ -21,18 +21,33 @@ pub struct Camera {
     defocus_dist_v: Vec3,
 }
 
+pub struct CameraParams {
+    pub aspect_ratio: f32,
+    pub image_width: i32,
+    pub samples_per_pixel: i32,
+    pub max_depth: i32,
+    pub vertical_fov: f32,
+    pub look_from: Point3,
+    pub look_at: Point3,
+    pub view_up: Vec3,
+    pub defocus_angle: f32,
+    pub focus_dist: f32,
+}
+
 impl Camera {
     pub fn new(
-        aspect_ratio: f32,
-        image_width: i32,
-        samples_per_pixel: i32,
-        max_depth: i32,
-        vertical_fov: f32,
-        look_from: Point3,
-        look_at: Point3,
-        view_up: Vec3,
-        defocus_angle: f32,
-        focus_dist: f32,
+        CameraParams {
+            aspect_ratio,
+            image_width,
+            samples_per_pixel,
+            max_depth,
+            vertical_fov,
+            look_from,
+            look_at,
+            view_up,
+            defocus_angle,
+            focus_dist,
+        }: CameraParams,
     ) -> Camera {
         let image_height_tmp = ((image_width as f32) / aspect_ratio) as i32;
         let image_height = if image_height_tmp < 1 {
@@ -126,18 +141,21 @@ impl Camera {
             return Color::origin();
         }
 
-        let rec = world.hit(ray, Interval::new(0.001, f32::MAX));
-        if rec.is_hit {
-            let (scattered, attenuation, was_scattered) = rec.material.scatter(ray, &rec);
-            if was_scattered {
-                return self.ray_color(&scattered, depth - 1, world) * attenuation;
-            }
-            return Color::origin();
-        } else {
-            let unit_direction = ray.dir.unit_vector();
-            let a = (unit_direction.y() + 1.0) * 0.5;
-            Color::new(1.0, 1.0, 1.0) * (1.0 - a) + Color::new(0.5, 0.7, 1.0) * a
-        }
+        world
+            .hit(ray, Interval::new(0.001, f32::MAX))
+            .map(|rec| {
+                rec.material
+                    .scatter(ray, &rec)
+                    .map(|(scattered, attenuation)| {
+                        self.ray_color(&scattered, depth - 1, world) * attenuation
+                    })
+                    .unwrap_or(Color::origin())
+            })
+            .unwrap_or_else(|| {
+                let unit_direction = ray.dir.unit_vector();
+                let a = (unit_direction.y() + 1.0) * 0.5;
+                Color::new(1.0, 1.0, 1.0) * (1.0 - a) + Color::new(0.5, 0.7, 1.0) * a
+            })
     }
 
     fn get_ray(&self, i: i32, j: i32) -> Ray {
