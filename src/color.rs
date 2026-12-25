@@ -4,7 +4,7 @@ use crate::Vec3;
 pub type Color = Vec3;
 
 impl Color {
-    pub fn write_color(self) {
+    pub fn to_string(self) -> String {
         let mut r = self.x();
         let mut g = self.y();
         let mut b = self.z();
@@ -18,7 +18,7 @@ impl Color {
         g = 256.0 * intensity.clamp(g);
         b = 256.0 * intensity.clamp(b);
 
-        println!("{} {} {}", r as i32, g as i32, b as i32)
+        format!("{} {} {}", r as i32, g as i32, b as i32)
     }
 }
 

@@ -1,20 +1,21 @@
+#[derive(Debug, Clone, Copy)]
 pub struct Interval {
     pub min: f32,
     pub max: f32,
 }
 
-static EMPTY: Interval = Interval {
-    min: f32::MAX,
-    max: f32::MIN,
-};
-static UNIVERSE: Interval = Interval {
-    min: f32::MIN,
-    max: f32::MAX,
-};
-
 impl Interval {
+    pub const EMPTY: Interval = Interval {
+        min: f32::INFINITY,
+        max: f32::NEG_INFINITY,
+    };
+    pub const UNIVERSE: Interval = Interval {
+        min: f32::INFINITY,
+        max: f32::NEG_INFINITY,
+    };
+
     pub fn new(min: f32, max: f32) -> Interval {
-        Interval { min: min, max: max }
+        Interval { min, max }
     }
 
     pub fn size(&self) -> f32 {
@@ -30,12 +31,6 @@ impl Interval {
     }
 
     pub fn clamp(&self, x: f32) -> f32 {
-        if x < self.min {
-            self.min
-        } else if x > self.max {
-            self.max
-        } else {
-            x
-        }
+        x.clamp(self.min, self.max)
     }
 }

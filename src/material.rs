@@ -1,6 +1,6 @@
-use crate::{random_float, Color, HitRecord, Ray, Vec3};
+use crate::{hittable::HitRecord, utils::random_float, Color, Ray, Vec3};
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub enum Material {
     Lambertian { albedo: Color },
     Metal { albedo: Color, fuzz: f32 },
@@ -16,8 +16,7 @@ impl Material {
             }
             Material::Metal { albedo, fuzz } => {
                 let reflected = ray_in.dir.unit_vector().reflect(rec.normal);
-                let scattered =
-                    Ray::new(rec.p, reflected + Vec3::random_in_unit_sphere() * fuzz);
+                let scattered = Ray::new(rec.p, reflected + Vec3::random_in_unit_sphere() * fuzz);
                 if scattered.dir.dot(rec.normal) > 0.0 {
                     Some((scattered, albedo))
                 } else {
@@ -48,14 +47,14 @@ fn get_direction(ray_in: &Ray, normal: Vec3, ri: f32) -> Vec3 {
     let sin_theta = (1.0 - cos_theta * cos_theta).sqrt();
 
     let cannot_refract = ri * sin_theta > 1.0;
-    if cannot_refract || refletance(cos_theta, ri) > random_float() {
+    if cannot_refract || reflectance(cos_theta, ri) > random_float() {
         unit_direction.reflect(normal)
     } else {
         unit_direction.refract(normal, ri)
     }
 }
 
-fn refletance(cosine: f32, refraction_index: f32) -> f32 {
+fn reflectance(cosine: f32, refraction_index: f32) -> f32 {
     let mut r0 = (1.0 - refraction_index) / (1.0 + refraction_index);
     r0 = r0 * r0;
     r0 + (1.0 - r0) * (1.0 - cosine).powi(5)

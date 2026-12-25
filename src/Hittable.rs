@@ -2,7 +2,7 @@ use crate::interval::Interval;
 use crate::material::Material;
 use crate::{Point3, Ray, Vec3};
 
-#[derive(Clone)]
+#[derive(Debug, Clone, Copy)]
 pub struct HitRecord {
     pub p: Point3,
     pub normal: Vec3,

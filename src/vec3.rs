@@ -7,12 +7,14 @@ use crate::utils::random_float_range;
 
 const S: f32 = 1e-8;
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct Vec3 {
     e: [f32; 3],
 }
 
 impl Vec3 {
+    pub const ZERO: Vec3 = Vec3 { e: [0.0, 0.0, 0.0] };
+
     pub fn x(&self) -> f32 {
         self.e[0]
     }
@@ -23,10 +25,6 @@ impl Vec3 {
 
     pub fn z(&self) -> f32 {
         self.e[2]
-    }
-
-    pub fn origin() -> Vec3 {
-        Vec3 { e: [0.0, 0.0, 0.0] }
     }
 
     pub const fn new(x: f32, y: f32, z: f32) -> Vec3 {
@@ -93,10 +91,7 @@ impl Vec3 {
 
     pub fn near_zero(&self) -> bool {
         // Return true if the vector is close to zero in all dimensions.
-        self.e
-            .iter()
-            .map(|item| item < &S)
-            .fold(true, |accum, item| accum && item)
+        self.e.iter().all(|item| item.abs() < S)
     }
 
     pub fn reflect(self, n: Vec3) -> Vec3 {
@@ -123,6 +118,8 @@ impl Vec3 {
         }
     }
 }
+
+pub type Point3 = Vec3;
 
 impl Neg for Vec3 {
     type Output = Vec3;
@@ -203,14 +200,6 @@ impl Mul for Vec3 {
             self.e[1] * rhs.e[1],
             self.e[2] * rhs.e[2],
         )
-    }
-}
-
-impl Mul<i32> for Vec3 {
-    type Output = Vec3;
-
-    fn mul(self, rhs: i32) -> Self::Output {
-        self * (rhs as f32)
     }
 }
 

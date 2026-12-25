@@ -3,28 +3,28 @@ use std::time::Instant;
 use crate::color::Color;
 use crate::hittable::Hittable;
 use crate::interval::Interval;
-use crate::utils::{degrees_to_radians, random_float};
+use crate::utils::random_float;
 use crate::{Point3, Ray, Vec3};
 
 pub struct Camera {
-    image_height: i32,
-    image_width: i32,
+    image_height: usize,
+    image_width: usize,
     center: Point3,
-    pixel100_loc: Point3,
+    pixel00_loc: Point3,
     pixel_delta_u: Vec3,
     pixel_delta_v: Vec3,
-    samples_per_pixel: i32,
+    samples_per_pixel: usize,
     pixel_sample_scale: f32,
     max_depth: i32,
     defocus_angle: f32,
-    defocus_dist_u: Vec3,
-    defocus_dist_v: Vec3,
+    defocus_disk_u: Vec3,
+    defocus_disk_v: Vec3,
 }
 
 pub struct CameraParams {
     pub aspect_ratio: f32,
-    pub image_width: i32,
-    pub samples_per_pixel: i32,
+    pub image_width: usize,
+    pub samples_per_pixel: usize,
     pub max_depth: i32,
     pub vertical_fov: f32,
     pub look_from: Point3,
@@ -49,19 +49,14 @@ impl Camera {
             focus_dist,
         }: CameraParams,
     ) -> Camera {
-        let image_height_tmp = ((image_width as f32) / aspect_ratio) as i32;
-        let image_height = if image_height_tmp < 1 {
-            1
-        } else {
-            image_height_tmp
-        };
+        let image_height = ((image_width as f32) / aspect_ratio).max(1.0) as usize;
 
         let pixel_sample_scale = 1.0 / samples_per_pixel as f32;
 
         let center = look_from;
 
         // Determine viewport dimensions.
-        let theta = degrees_to_radians(vertical_fov);
+        let theta = vertical_fov.to_radians();
         let h = (theta / 2.0).tan();
         let viewport_height = 2.0 * h * focus_dist;
         let viewport_width = viewport_height * aspect_ratio;
@@ -81,89 +76,92 @@ impl Camera {
 
         // Calculate the location of the upper left pixel.
         let viewport_upper_left = center - (w * focus_dist) - viewport_u / 2.0 - viewport_v / 2.0;
-        let pixel100_loc = viewport_upper_left + (pixel_delta_u + pixel_delta_v) * 0.5;
+        let pixel00_loc = viewport_upper_left + (pixel_delta_u + pixel_delta_v) * 0.5;
 
         // Calculate the camera defocus disk basis vectors.
-        let defocus_radius = focus_dist * degrees_to_radians(defocus_angle / 2.0).tan();
+        let defocus_radius = focus_dist * (defocus_angle / 2.0).to_radians().tan();
         let defocus_disk_u = u * defocus_radius;
         let defocus_disk_v = v * defocus_radius;
 
         Camera {
-            image_height: image_height,
-            image_width: image_width,
-            center: center,
-            pixel100_loc: pixel100_loc,
-            pixel_delta_u: pixel_delta_u,
-            pixel_delta_v: pixel_delta_v,
-            samples_per_pixel: samples_per_pixel,
-            pixel_sample_scale: pixel_sample_scale,
-            max_depth: max_depth,
-            defocus_angle: defocus_angle,
-            defocus_dist_u: defocus_disk_u,
-            defocus_dist_v: defocus_disk_v,
+            image_height,
+            image_width,
+            center,
+            pixel00_loc,
+            pixel_delta_u,
+            pixel_delta_v,
+            samples_per_pixel,
+            pixel_sample_scale,
+            max_depth,
+            defocus_angle,
+            defocus_disk_u,
+            defocus_disk_v,
         }
     }
 
-    pub fn render<H: Hittable>(&self, world: &H) {
-        println!("P3");
-        println!("{} {}", self.image_width, self.image_height);
-        println!("255");
-
+    pub fn render<H: Hittable>(&self, world: &H) -> Vec<Vec<Color>> {
         let start = Instant::now();
 
-        for j in 0..self.image_height {
-            eprint!("\rScanlines remaining: {} ", self.image_height - j);
-            for i in 0..self.image_width {
-                let mut pixel_color = Color::new(0.0, 0.0, 0.0);
-                for _ in 0..self.samples_per_pixel {
-                    let r = self.get_ray(i, j);
-                    pixel_color += self.ray_color(&r, self.max_depth, world);
-                }
+        let result = (0..self.image_height)
+            .map(|j| {
+                eprint!("\rScanlines remaining: {} ", self.image_height - j);
+                (0..self.image_width)
+                    .map(|i| {
+                        let mut pixel_color = Color::new(0.0, 0.0, 0.0);
+                        for _ in 0..self.samples_per_pixel {
+                            let r = self.get_ray(i, j);
+                            pixel_color += self.ray_color(&r, self.max_depth, world);
+                        }
 
-                pixel_color = pixel_color * self.pixel_sample_scale;
-                pixel_color.write_color();
-            }
-        }
+                        pixel_color *= self.pixel_sample_scale;
+                        pixel_color
+                    })
+                    .collect()
+            })
+            .collect();
 
         let elapsed_time = start.elapsed();
 
         eprintln!("\nDone!");
-        eprintln!("Took {}s", elapsed_time.as_secs())
+        eprintln!("Took {}s", elapsed_time.as_secs());
+
+        result
     }
 
     fn defocus_disk_sample(&self) -> Point3 {
         let p = Vec3::random_in_unit_disc();
-        self.center + (self.defocus_dist_u * p.x()) + (self.defocus_dist_v * p.y())
+        self.center + (self.defocus_disk_u * p.x()) + (self.defocus_disk_v * p.y())
     }
 
     fn ray_color<H: Hittable>(&self, ray: &Ray, depth: i32, world: &H) -> Color {
         if depth <= 0 {
-            return Color::origin();
+            return Color::ZERO;
         }
 
-        world
-            .hit(ray, Interval::new(0.001, f32::MAX))
-            .map(|rec| {
-                rec.material
-                    .scatter(ray, &rec)
-                    .map(|(scattered, attenuation)| {
-                        self.ray_color(&scattered, depth - 1, world) * attenuation
-                    })
-                    .unwrap_or(Color::origin())
-            })
-            .unwrap_or_else(|| {
-                let unit_direction = ray.dir.unit_vector();
-                let a = (unit_direction.y() + 1.0) * 0.5;
-                Color::new(1.0, 1.0, 1.0) * (1.0 - a) + Color::new(0.5, 0.7, 1.0) * a
-            })
+        let Some(rec) = world.hit(ray, Interval::new(0.001, f32::INFINITY)) else {
+            return Self::sky_color(ray);
+        };
+
+        match rec.material.scatter(ray, &rec) {
+            Some((scattered, attenuation)) => {
+                self.ray_color(&scattered, depth - 1, world) * attenuation
+            }
+            None => Color::ZERO,
+        }
     }
 
-    fn get_ray(&self, i: i32, j: i32) -> Ray {
+    fn sky_color(ray: &Ray) -> Color {
+        let unit_direction = ray.dir.unit_vector();
+        let a = (unit_direction.y() + 1.0) * 0.5;
+        Color::new(1.0, 1.0, 1.0) * (1.0 - a) + Color::new(0.5, 0.7, 1.0) * a
+    }
+
+    fn get_ray(&self, i: usize, j: usize) -> Ray {
         // Construct a camera ray originating from the defocus disk and directed at a randomly
         // sampled point around the pixel location i, j.
 
         let offset = self.sample_square();
-        let pixel_sample = self.pixel100_loc
+        let pixel_sample = self.pixel00_loc
             + self.pixel_delta_u * (i as f32 + offset.x())
             + self.pixel_delta_v * (j as f32 + offset.y());
 

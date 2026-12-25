@@ -1,5 +1,6 @@
 use crate::{Point3, Vec3};
 
+#[derive(Debug, Clone, Copy)]
 pub struct Ray {
     pub orig: Point3,
     pub dir: Vec3,

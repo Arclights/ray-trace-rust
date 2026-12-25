@@ -1,12 +1,14 @@
+use std::fs::File;
+use std::io::Write;
+
 use crate::camera::{Camera, CameraParams};
 use crate::color::Color;
-use crate::hittable::HitRecord;
 use crate::hittable_list::HittableList;
 use crate::material::Material::{Dielectric, Lambertian, Metal};
 use crate::ray::Ray;
 use crate::sphere::Sphere;
 use crate::utils::{random_float, random_float_range};
-use crate::vec3::Vec3;
+use crate::vec3::{Point3, Vec3};
 
 mod camera;
 mod color;
@@ -19,13 +21,29 @@ mod sphere;
 mod utils;
 mod vec3;
 
-type Point3 = Vec3;
-
-fn main() {
+fn main() -> std::io::Result<()> {
     // let (world, camera) = setup_final_scene();
     let (world, camera) = setup_sample_scene();
 
-    camera.render(&world);
+    let image = camera.render(&world);
+    write_to_ppm_file(image)
+}
+
+fn write_to_ppm_file(image: Vec<Vec<Color>>) -> std::io::Result<()> {
+    let image_width = image[0].len();
+    let image_height = image.len();
+    let mut buffer = File::create("image.ppm")?;
+    let _ = buffer.write(b"P3\n")?;
+    let _ = buffer.write(format!("{} {}\n", image_width, image_height).as_bytes())?;
+    let _ = buffer.write(b"255\n");
+
+    for j in 0..image_height {
+        for i in 0..image_width {
+            let _ = buffer.write(format!("{}\n", image[j][i].to_string()).as_bytes());
+        }
+    }
+
+    Ok(())
 }
 
 fn setup_sample_scene() -> (HittableList<Sphere>, Camera) {
@@ -127,7 +145,7 @@ fn setup_final_scene() -> (HittableList<Sphere>, Camera) {
                 if choose_material < 0.8 {
                     // Diffuse
                     let albedo = Color::random() * Color::random();
-                    let sphere_material = Lambertian { albedo: albedo };
+                    let sphere_material = Lambertian { albedo };
                     world = world.add(Sphere::new(center, 0.2, sphere_material));
                 } else if choose_material < 0.95 {
                     // Metal
