@@ -12,11 +12,15 @@ impl Material {
         match *self {
             Material::Lambertian { albedo } => {
                 let scatter_direction = scatter_direction(rec);
-                Some((Ray::new(rec.p, scatter_direction), albedo))
+                Some((Ray::new(rec.p, scatter_direction, ray_in.time), albedo))
             }
             Material::Metal { albedo, fuzz } => {
                 let reflected = ray_in.dir.unit_vector().reflect(rec.normal);
-                let scattered = Ray::new(rec.p, reflected + Vec3::random_in_unit_sphere() * fuzz);
+                let scattered = Ray::new(
+                    rec.p,
+                    reflected + Vec3::random_in_unit_sphere() * fuzz,
+                    ray_in.time,
+                );
                 if scattered.dir.dot(rec.normal) > 0.0 {
                     Some((scattered, albedo))
                 } else {
@@ -33,7 +37,7 @@ impl Material {
 
                 let direction = refract_or_reflect(ray_in, rec.normal, ri);
 
-                let scattered = Ray::new(rec.p, direction);
+                let scattered = Ray::new(rec.p, direction, ray_in.time);
 
                 Some((scattered, attenuation))
             }

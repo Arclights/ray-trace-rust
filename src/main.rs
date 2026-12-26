@@ -24,8 +24,8 @@ mod utils;
 mod vec3;
 
 fn main() -> std::io::Result<()> {
-    // let (world, camera) = setup_final_scene();
-    let (world, camera) = setup_sample_scene();
+    let (world, camera) = setup_final_scene();
+    // let (world, camera) = setup_sample_scene();
 
     let image = camera.render(&world);
     write_to_ppm_file(image)
@@ -147,7 +147,8 @@ fn setup_final_scene() -> (HittableList<Sphere>, Camera) {
                     // Diffuse
                     let albedo = Color::random() * Color::random();
                     let sphere_material = Lambertian { albedo };
-                    world = world.add(Sphere::new(center, 0.2, sphere_material));
+                    let center2 = center + Vec3::new(0.0, random_float_range(0.0, 0.5), 0.0);
+                    world = world.add(Sphere::moving_sphere(center, center2, 0.2, sphere_material));
                 } else if choose_material < 0.95 {
                     // Metal
                     let albedo = Color::random_range(0.5, 1.0);
@@ -167,8 +168,8 @@ fn setup_final_scene() -> (HittableList<Sphere>, Camera) {
 
     let camera = Camera::new(CameraParams {
         aspect_ratio: 16.0 / 9.0,
-        image_width: 1200,
-        samples_per_pixel: 500,
+        image_width: 400,
+        samples_per_pixel: 100,
         max_depth: 50,
         vertical_fov: 20.0,
         look_from: Point3::new(13.0, 2.0, 3.0),
