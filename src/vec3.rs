@@ -2,8 +2,7 @@ use std::fmt;
 use std::fmt::{Display, Formatter};
 use std::ops::{Add, AddAssign, Div, DivAssign, Index, Mul, MulAssign, Neg, Sub};
 
-use crate::random_float;
-use crate::utils::random_float_range;
+use crate::utils::{random_float, random_float_range};
 
 const S: f32 = 1e-8;
 
@@ -31,11 +30,11 @@ impl Vec3 {
         Vec3 { e: [x, y, z] }
     }
 
-    pub fn length_squared(&self) -> f32 {
+    pub fn length_squared(self) -> f32 {
         self.e[0] * self.e[0] + self.e[1] * self.e[1] + self.e[2] * self.e[2]
     }
 
-    pub fn length(&self) -> f32 {
+    pub fn length(self) -> f32 {
         self.length_squared().sqrt()
     }
 
@@ -43,11 +42,11 @@ impl Vec3 {
         self.e[0] * v.e[0] + self.e[1] * v.e[1] + self.e[2] * v.e[2]
     }
 
-    pub fn cross(&self, u: &Vec3) -> Vec3 {
+    pub fn cross(self, u: Vec3) -> Vec3 {
         Vec3::new(
-            u.e[1] * self.e[2] - u.e[2] * self.e[1],
-            u.e[2] * self.e[0] - u.e[0] * self.e[2],
-            u.e[0] * self.e[1] - u.e[1] * self.e[0],
+            self.e[1] * u.e[2] - self.e[2] * u.e[1],
+            self.e[2] * u.e[0] - self.e[0] * u.e[2],
+            self.e[0] * u.e[1] - self.e[1] * u.e[0],
         )
     }
 
@@ -83,13 +82,13 @@ impl Vec3 {
         loop {
             let p = Vec3::random_range(-1.0, 1.0);
             let length_squared = p.length_squared();
-            if 1e-160 < length_squared && length_squared <= 1.0 {
+            if f32::MIN_POSITIVE < length_squared && length_squared <= 1.0 {
                 return p / length_squared.sqrt();
             }
         }
     }
 
-    pub fn near_zero(&self) -> bool {
+    pub fn near_zero(self) -> bool {
         // Return true if the vector is close to zero in all dimensions.
         self.e.iter().all(|item| item.abs() < S)
     }

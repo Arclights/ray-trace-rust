@@ -1,6 +1,6 @@
 use crate::hittable::{HitRecord, Hittable};
 use crate::interval::Interval;
-use crate::material::{Material};
+use crate::material::Material;
 use crate::{Point3, Ray};
 
 pub struct Sphere {
@@ -46,7 +46,7 @@ impl Hittable for Sphere {
         let p = ray.at(t);
         let outward_normal = (p - self.center) / self.radius;
 
-        let (front_face, normal) = HitRecord::get_face_normal(ray, outward_normal);
+        let (front_face, normal) = HitRecord::face_normal(ray, outward_normal);
 
         Some(HitRecord {
             t,

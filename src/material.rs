@@ -11,7 +11,7 @@ impl Material {
     pub fn scatter(&self, ray_in: &Ray, rec: &HitRecord) -> Option<(Ray, Color)> {
         match *self {
             Material::Lambertian { albedo } => {
-                let scatter_direction = get_scatter_direction(rec);
+                let scatter_direction = scatter_direction(rec);
                 Some((Ray::new(rec.p, scatter_direction), albedo))
             }
             Material::Metal { albedo, fuzz } => {
@@ -31,7 +31,7 @@ impl Material {
                     refraction_index
                 };
 
-                let direction = get_direction(ray_in, rec.normal, ri);
+                let direction = refract_or_reflect(ray_in, rec.normal, ri);
 
                 let scattered = Ray::new(rec.p, direction);
 
@@ -41,7 +41,7 @@ impl Material {
     }
 }
 
-fn get_direction(ray_in: &Ray, normal: Vec3, ri: f32) -> Vec3 {
+fn refract_or_reflect(ray_in: &Ray, normal: Vec3, ri: f32) -> Vec3 {
     let unit_direction = ray_in.dir.unit_vector();
     let cos_theta = (-unit_direction).dot(normal).min(1.0);
     let sin_theta = (1.0 - cos_theta * cos_theta).sqrt();
@@ -60,7 +60,7 @@ fn reflectance(cosine: f32, refraction_index: f32) -> f32 {
     r0 + (1.0 - r0) * (1.0 - cosine).powi(5)
 }
 
-fn get_scatter_direction(rec: &HitRecord) -> Vec3 {
+fn scatter_direction(rec: &HitRecord) -> Vec3 {
     let scatter_direction = rec.normal + Vec3::random_unit_vector();
 
     if scatter_direction.near_zero() {

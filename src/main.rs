@@ -1,9 +1,10 @@
 use std::fs::File;
-use std::io::Write;
+use std::io::{BufWriter, Write};
 
 use crate::camera::{Camera, CameraParams};
 use crate::color::Color;
 use crate::hittable_list::HittableList;
+use crate::image::Image;
 use crate::material::Material::{Dielectric, Lambertian, Metal};
 use crate::ray::Ray;
 use crate::sphere::Sphere;
@@ -14,6 +15,7 @@ mod camera;
 mod color;
 mod hittable;
 mod hittable_list;
+mod image;
 mod interval;
 mod material;
 mod ray;
@@ -29,21 +31,20 @@ fn main() -> std::io::Result<()> {
     write_to_ppm_file(image)
 }
 
-fn write_to_ppm_file(image: Vec<Vec<Color>>) -> std::io::Result<()> {
-    let image_width = image[0].len();
-    let image_height = image.len();
-    let mut buffer = File::create("image.ppm")?;
-    let _ = buffer.write(b"P3\n")?;
-    let _ = buffer.write(format!("{} {}\n", image_width, image_height).as_bytes())?;
-    let _ = buffer.write(b"255\n");
+fn write_to_ppm_file(
+    Image {
+        width,
+        height,
+        pixels,
+    }: Image,
+) -> std::io::Result<()> {
+    let mut out = BufWriter::new(File::create("image.ppm")?);
+    writeln!(out, "P3\n{width} {height}\n255")?;
 
-    for j in 0..image_height {
-        for i in 0..image_width {
-            let _ = buffer.write(format!("{}\n", image[j][i].to_string()).as_bytes());
-        }
+    for pixel in pixels {
+        writeln!(out, "{}", pixel.to_ppm())?
     }
-
-    Ok(())
+    out.flush()
 }
 
 fn setup_sample_scene() -> (HittableList<Sphere>, Camera) {

@@ -12,7 +12,7 @@ pub struct HitRecord {
 }
 
 impl HitRecord {
-    pub fn get_face_normal(ray: &Ray, outward_normal: Vec3) -> (bool, Vec3) {
+    pub fn face_normal(ray: &Ray, outward_normal: Vec3) -> (bool, Vec3) {
         let front_face = ray.dir.dot(outward_normal) < 0.0;
         let normal = if front_face {
             outward_normal

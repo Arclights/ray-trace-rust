@@ -1,6 +1,6 @@
 use crate::hittable::{HitRecord, Hittable};
 use crate::interval::Interval;
-use crate::{Ray};
+use crate::Ray;
 
 pub struct HittableList<H: Hittable> {
     objects: Vec<H>,

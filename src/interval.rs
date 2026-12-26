@@ -10,8 +10,8 @@ impl Interval {
         max: f32::NEG_INFINITY,
     };
     pub const UNIVERSE: Interval = Interval {
-        min: f32::INFINITY,
-        max: f32::NEG_INFINITY,
+        min: f32::NEG_INFINITY,
+        max: f32::INFINITY,
     };
 
     pub fn new(min: f32, max: f32) -> Interval {

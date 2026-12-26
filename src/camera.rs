@@ -2,6 +2,7 @@ use std::time::Instant;
 
 use crate::color::Color;
 use crate::hittable::Hittable;
+use crate::image::Image;
 use crate::interval::Interval;
 use crate::utils::random_float;
 use crate::{Point3, Ray, Vec3};
@@ -63,11 +64,11 @@ impl Camera {
 
         // Calculate the u,v,w unit basis vectors for the camera coordinate frame.
         let w = (look_from - look_at).unit_vector();
-        let u = view_up.cross(&w).unit_vector();
-        let v = w.cross(&u);
+        let u = view_up.cross(w).unit_vector();
+        let v = w.cross(u);
 
         // Calculate the vectors across the horizontal and down the vertical viewport edges.
-        let viewport_u = -u * viewport_width;
+        let viewport_u = u * viewport_width;
         let viewport_v = -v * viewport_height;
 
         // Calculate the horizontal and vertical delta vectors from pixel to pixel.
@@ -99,33 +100,35 @@ impl Camera {
         }
     }
 
-    pub fn render<H: Hittable>(&self, world: &H) -> Vec<Vec<Color>> {
+    pub fn render<H: Hittable>(&self, world: &H) -> Image {
         let start = Instant::now();
 
-        let result = (0..self.image_height)
-            .map(|j| {
+        let pixels = (0..self.image_height)
+            .flat_map(|j| {
                 eprint!("\rScanlines remaining: {} ", self.image_height - j);
-                (0..self.image_width)
-                    .map(|i| {
-                        let mut pixel_color = Color::new(0.0, 0.0, 0.0);
-                        for _ in 0..self.samples_per_pixel {
-                            let r = self.get_ray(i, j);
-                            pixel_color += self.ray_color(&r, self.max_depth, world);
-                        }
+                (0..self.image_width).map(move |i| {
+                    let mut pixel_color = Color::new(0.0, 0.0, 0.0);
+                    for _ in 0..self.samples_per_pixel {
+                        let r = self.ray_for_pixel(i, j);
+                        pixel_color += self.ray_color(&r, self.max_depth, world);
+                    }
 
-                        pixel_color *= self.pixel_sample_scale;
-                        pixel_color
-                    })
-                    .collect()
+                    pixel_color *= self.pixel_sample_scale;
+                    pixel_color
+                })
             })
             .collect();
 
         let elapsed_time = start.elapsed();
 
         eprintln!("\nDone!");
-        eprintln!("Took {}s", elapsed_time.as_secs());
+        eprintln!("Took {:.2?}s", elapsed_time);
 
-        result
+        Image {
+            width: self.image_width,
+            height: self.image_height,
+            pixels,
+        }
     }
 
     fn defocus_disk_sample(&self) -> Point3 {
@@ -156,7 +159,7 @@ impl Camera {
         Color::new(1.0, 1.0, 1.0) * (1.0 - a) + Color::new(0.5, 0.7, 1.0) * a
     }
 
-    fn get_ray(&self, i: usize, j: usize) -> Ray {
+    fn ray_for_pixel(&self, i: usize, j: usize) -> Ray {
         // Construct a camera ray originating from the defocus disk and directed at a randomly
         // sampled point around the pixel location i, j.
 
