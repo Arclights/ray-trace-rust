@@ -1,6 +1,7 @@
 use std::fs::File;
 use std::io::{BufWriter, Write};
 
+use crate::bvh_node::BVHNode;
 use crate::camera::{Camera, CameraParams};
 use crate::color::Color;
 use crate::hittable_list::HittableList;
@@ -11,6 +12,8 @@ use crate::sphere::Sphere;
 use crate::utils::{random_float, random_float_range};
 use crate::vec3::{Point3, Vec3};
 
+mod aabb;
+mod bvh_node;
 mod camera;
 mod color;
 mod hittable;
@@ -105,7 +108,7 @@ fn setup_sample_scene() -> (HittableList<Sphere>, Camera) {
     (world, camera)
 }
 
-fn setup_final_scene() -> (HittableList<Sphere>, Camera) {
+fn setup_final_scene() -> (HittableList<BVHNode<Sphere>>, Camera) {
     let ground_material = Lambertian {
         albedo: Color::new(0.5, 0.5, 0.5),
     };
@@ -179,5 +182,5 @@ fn setup_final_scene() -> (HittableList<Sphere>, Camera) {
         focus_dist: 10.0,
     });
 
-    (world, camera)
+    (HittableList::new().add(BVHNode::new(world.objects)), camera)
 }

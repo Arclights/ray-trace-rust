@@ -1,3 +1,4 @@
+use crate::aabb::AABB;
 use crate::interval::Interval;
 use crate::material::Material;
 use crate::{Point3, Ray, Vec3};
@@ -26,4 +27,5 @@ impl HitRecord {
 
 pub trait Hittable {
     fn hit(&self, ray: &Ray, t: Interval) -> Option<HitRecord>;
+    fn bounding_box(&self) -> AABB;
 }

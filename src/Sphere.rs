@@ -1,3 +1,4 @@
+use crate::aabb::AABB;
 use crate::hittable::{HitRecord, Hittable};
 use crate::interval::Interval;
 use crate::material::Material;
@@ -8,14 +9,17 @@ pub struct Sphere {
     center: Ray,
     radius: f32,
     material: Material,
+    bounding_box: AABB,
 }
 
 impl Sphere {
     pub fn new(center: Point3, radius: f32, material: Material) -> Sphere {
+        let rvec = Vec3::new(radius, radius, radius);
         Sphere {
             center: Ray::new0(center, Vec3::ZERO),
             radius: radius.max(0.0),
             material,
+            bounding_box: AABB::between(center - rvec, center + rvec),
         }
     }
 
@@ -25,10 +29,15 @@ impl Sphere {
         radius: f32,
         material: Material,
     ) -> Sphere {
+        let center = Ray::new0(center1, center2 - center1);
+        let rvec = Vec3::new(radius, radius, radius);
+        let box1 = AABB::between(center.at(0.0) - rvec, center.at(0.0) + rvec);
+        let box2 = AABB::between(center.at(1.0) - rvec, center.at(1.0) + rvec);
         Sphere {
-            center: Ray::new0(center1, center2 - center1),
+            center,
             radius: radius.max(0.0),
             material,
+            bounding_box: AABB::from(box1, box2),
         }
     }
 }
@@ -70,5 +79,9 @@ impl Hittable for Sphere {
             front_face,
             normal,
         })
+    }
+
+    fn bounding_box(&self) -> AABB {
+        self.bounding_box
     }
 }

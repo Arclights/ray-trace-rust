@@ -18,6 +18,14 @@ impl Interval {
         Interval { min, max }
     }
 
+    pub fn from(a: Interval, b: Interval) -> Interval {
+        // Create the interval tightly enclosing the two input intervals.
+        Interval {
+            min: if a.min <= b.min { a.min } else { b.min },
+            max: if a.max >= b.max { a.max } else { b.max },
+        }
+    }
+
     pub fn size(&self) -> f32 {
         self.max - self.min
     }
@@ -32,5 +40,10 @@ impl Interval {
 
     pub fn clamp(&self, x: f32) -> f32 {
         x.clamp(self.min, self.max)
+    }
+
+    pub fn pad(&self, delta: f32) -> Interval {
+        let padding = delta / 2.0;
+        Interval::new(self.min - padding, self.max + padding)
     }
 }
