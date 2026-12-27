@@ -1,28 +1,37 @@
-use crate::{hittable::HitRecord, utils::random_float, Color, Ray, Vec3};
+use crate::{hittable::HitRecord, texture::Texture, utils::random_float, Color, Ray, Vec3};
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub enum Material {
-    Lambertian { albedo: Color },
+    Lambertian { texture: Box<Texture> },
     Metal { albedo: Color, fuzz: f32 },
     Dielectric { refraction_index: f32 },
 }
 
 impl Material {
+    pub fn lambertian_from_color(color: Color) -> Self {
+        Self::Lambertian {
+            texture: Box::new(Texture::SolidColor { albedo: color }),
+        }
+    }
+
     pub fn scatter(&self, ray_in: &Ray, rec: &HitRecord) -> Option<(Ray, Color)> {
-        match *self {
-            Material::Lambertian { albedo } => {
+        match self {
+            Material::Lambertian { texture } => {
                 let scatter_direction = scatter_direction(rec);
-                Some((Ray::new(rec.p, scatter_direction, ray_in.time), albedo))
+                Some((
+                    Ray::new(rec.p, scatter_direction, ray_in.time),
+                    texture.value(rec.u, rec.v, rec.p),
+                ))
             }
             Material::Metal { albedo, fuzz } => {
                 let reflected = ray_in.dir.unit_vector().reflect(rec.normal);
                 let scattered = Ray::new(
                     rec.p,
-                    reflected + Vec3::random_in_unit_sphere() * fuzz,
+                    reflected + Vec3::random_in_unit_sphere() * *fuzz,
                     ray_in.time,
                 );
                 if scattered.dir.dot(rec.normal) > 0.0 {
-                    Some((scattered, albedo))
+                    Some((scattered, *albedo))
                 } else {
                     None
                 }
@@ -32,7 +41,7 @@ impl Material {
                 let ri = if rec.front_face {
                     1.0 / refraction_index
                 } else {
-                    refraction_index
+                    *refraction_index
                 };
 
                 let direction = refract_or_reflect(ray_in, rec.normal, ri);

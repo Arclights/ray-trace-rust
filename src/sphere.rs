@@ -1,3 +1,5 @@
+use std::f32::consts::PI;
+
 use crate::aabb::AABB;
 use crate::hittable::{HitRecord, Hittable};
 use crate::interval::Interval;
@@ -72,10 +74,14 @@ impl Hittable for Sphere {
 
         let (front_face, normal) = HitRecord::face_normal(ray, outward_normal);
 
+        let (u, v) = uv(outward_normal);
+
         Some(HitRecord {
             t,
             p,
-            material: self.material,
+            material: &self.material,
+            u,
+            v,
             front_face,
             normal,
         })
@@ -84,4 +90,17 @@ impl Hittable for Sphere {
     fn bounding_box(&self) -> AABB {
         self.bounding_box
     }
+}
+
+fn uv(p: Point3) -> (f32, f32) {
+    // p: a given point on the sphere of radius one, centered at the origin.
+    // u: returned value [0,1] of angle around the Y axis from X=-1.
+    // v: returned value [0,1] of angle from Y=-1 to Y=+1.
+    //     <1 0 0> yields <0.50 0.50>       <-1  0  0> yields <0.00 0.50>
+    //     <0 1 0> yields <0.50 1.00>       < 0 -1  0> yields <0.50 0.00>
+    //     <0 0 1> yields <0.25 0.50>       < 0  0 -1> yields <0.75 0.50>
+
+    let theta = (-p.y()).acos();
+    let phi = (-p.z()).atan2(p.x()) + PI;
+    (phi / (2.0 * PI), theta / PI)
 }

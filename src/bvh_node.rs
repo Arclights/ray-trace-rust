@@ -58,7 +58,7 @@ impl<H: Hittable> Hittable for BVHNode<H> {
             BVHNode::Leaf(object) => object.hit(ray, t),
             BVHNode::Branch { left, right, .. } => {
                 let left_hit = left.hit(ray, t);
-                let right_interval_max = left_hit.map_or(t.max, |hit| hit.t);
+                let right_interval_max = left_hit.as_ref().map_or(t.max, |hit| hit.t);
                 let right_hit = right.hit(
                     ray,
                     Interval {

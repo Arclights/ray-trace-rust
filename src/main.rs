@@ -1,14 +1,18 @@
 use std::fs::File;
 use std::io::{BufWriter, Write};
 
+use ::image::ImageResult;
+
 use crate::bvh_node::BVHNode;
 use crate::camera::{Camera, CameraParams};
 use crate::color::Color;
+use crate::hittable::Hittable;
 use crate::hittable_list::HittableList;
 use crate::image::Image;
-use crate::material::Material::{Dielectric, Lambertian, Metal};
+use crate::material::Material::{self, Dielectric, Metal};
 use crate::ray::Ray;
 use crate::sphere::Sphere;
+use crate::texture::Texture::{self, CheckerTexture};
 use crate::utils::{random_float, random_float_range};
 use crate::vec3::{Point3, Vec3};
 
@@ -23,15 +27,19 @@ mod interval;
 mod material;
 mod ray;
 mod sphere;
+mod texture;
 mod utils;
 mod vec3;
 
-fn main() -> std::io::Result<()> {
-    let (world, camera) = setup_final_scene();
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let (world, camera) = earth()?;
+    // let (world, camera) = checkered_spheres();
+    // let (world, camera) = bouncing_spheres();
     // let (world, camera) = setup_sample_scene();
 
     let image = camera.render(&world);
-    write_to_ppm_file(image)
+    write_to_ppm_file(image)?;
+    Ok(())
 }
 
 fn write_to_ppm_file(
@@ -51,12 +59,8 @@ fn write_to_ppm_file(
 }
 
 fn setup_sample_scene() -> (HittableList<Sphere>, Camera) {
-    let material_ground = Lambertian {
-        albedo: Color::new(0.8, 0.8, 0.0),
-    };
-    let material_center = Lambertian {
-        albedo: Color::new(0.1, 0.2, 0.5),
-    };
+    let material_ground = Material::lambertian_from_color(Color::new(0.8, 0.8, 0.0));
+    let material_center = Material::lambertian_from_color(Color::new(0.1, 0.2, 0.5));
     let material_left = Dielectric {
         refraction_index: 1.5,
     };
@@ -108,10 +112,15 @@ fn setup_sample_scene() -> (HittableList<Sphere>, Camera) {
     (world, camera)
 }
 
-fn setup_final_scene() -> (HittableList<BVHNode<Sphere>>, Camera) {
-    let ground_material = Lambertian {
-        albedo: Color::new(0.5, 0.5, 0.5),
+fn bouncing_spheres() -> (HittableList<BVHNode<Sphere>>, Camera) {
+    let ground_material = Material::Lambertian {
+        texture: Box::new(Texture::checker_texture_color(
+            0.32,
+            Color::new(0.2, 0.3, 0.1),
+            Color::new(0.9, 0.9, 0.9),
+        )),
     };
+
     let ground = Sphere::new(Point3::new(0.0, -1000.0, 0.0), 1000.0, ground_material);
 
     let material_1 = Dielectric {
@@ -119,9 +128,8 @@ fn setup_final_scene() -> (HittableList<BVHNode<Sphere>>, Camera) {
     };
     let object_1 = Sphere::new(Point3::new(0.0, 1.0, 0.0), 1.0, material_1);
 
-    let material_2 = Lambertian {
-        albedo: Color::new(0.4, 0.2, 0.1),
-    };
+    let material_2 = Material::lambertian_from_color(Color::new(0.4, 0.2, 0.1));
+
     let object_2 = Sphere::new(Point3::new(-4.0, 1.0, 0.0), 1.0, material_2);
 
     let material_3 = Metal {
@@ -149,7 +157,7 @@ fn setup_final_scene() -> (HittableList<BVHNode<Sphere>>, Camera) {
                 if choose_material < 0.8 {
                     // Diffuse
                     let albedo = Color::random() * Color::random();
-                    let sphere_material = Lambertian { albedo };
+                    let sphere_material = Material::lambertian_from_color(albedo);
                     let center2 = center + Vec3::new(0.0, random_float_range(0.0, 0.5), 0.0);
                     world = world.add(Sphere::moving_sphere(center, center2, 0.2, sphere_material));
                 } else if choose_material < 0.95 {
@@ -183,4 +191,70 @@ fn setup_final_scene() -> (HittableList<BVHNode<Sphere>>, Camera) {
     });
 
     (HittableList::new().add(BVHNode::new(world.objects)), camera)
+}
+
+fn checkered_spheres() -> (HittableList<Sphere>, Camera) {
+    let checker =
+        Texture::checker_texture_color(0.32, Color::new(0.2, 0.3, 0.1), Color::new(0.9, 0.9, 0.9));
+    Material::Lambertian {
+        texture: Box::new(Texture::checker_texture_color(
+            0.32,
+            Color::new(0.2, 0.3, 0.1),
+            Color::new(0.9, 0.9, 0.9),
+        )),
+    };
+
+    let world = HittableList::new()
+        .add(Sphere::new(
+            Point3::new(0.0, -10.0, 0.0),
+            10.0,
+            Material::Lambertian {
+                texture: Box::new(checker.clone()),
+            },
+        ))
+        .add(Sphere::new(
+            Point3::new(0.0, 10.0, 0.0),
+            10.0,
+            Material::Lambertian {
+                texture: Box::new(checker.clone()),
+            },
+        ));
+
+    let camera = Camera::new(CameraParams {
+        aspect_ratio: 16.0 / 9.0,
+        image_width: 400,
+        samples_per_pixel: 100,
+        max_depth: 50,
+        vertical_fov: 20.0,
+        look_from: Point3::new(13.0, 2.0, 3.0),
+        look_at: Point3::new(0.0, 0.0, 0.0),
+        view_up: Vec3::new(0.0, 1.0, 0.0),
+        defocus_angle: 0.0,
+        focus_dist: 10.0,
+    });
+
+    (world, camera)
+}
+
+fn earth()->ImageResult<(HittableList<Sphere>, Camera)> {
+    let earth_texture = Texture::image_texture("earthmap.jpg")?;
+    let earth_surface = Material::Lambertian { texture: Box::new(earth_texture) };
+    let globe = Sphere::new(Point3::new(0.0, 0.0, 0.0), 2.0, earth_surface);
+    let world = HittableList::new()
+        .add(globe);
+
+    let camera = Camera::new(CameraParams {
+        aspect_ratio: 16.0 / 9.0,
+        image_width: 400,
+        samples_per_pixel: 100,
+        max_depth: 50,
+        vertical_fov: 20.0,
+        look_from: Point3::new(0.0, 0.0, 12.0),
+        look_at: Point3::new(0.0, 0.0, 0.0),
+        view_up: Vec3::new(0.0, 1.0, 0.0),
+        defocus_angle: 0.0,
+        focus_dist: 10.0,
+    });
+
+    Ok((world, camera))
 }
