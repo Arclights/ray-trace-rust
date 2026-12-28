@@ -1,31 +1,31 @@
-use crate::aabb::AABB;
+use crate::aabb::Aabb;
 use crate::hittable::{HitRecord, Hittable};
 use crate::interval::Interval;
 use crate::Ray;
 
 pub struct HittableList<H: Hittable> {
     pub objects: Vec<H>,
-    bounding_box: AABB,
+    bounding_box: Aabb,
 }
 
 impl<H: Hittable> HittableList<H> {
     pub fn new() -> HittableList<H> {
         HittableList {
             objects: vec![],
-            bounding_box: AABB::ZERO,
+            bounding_box: Aabb::ZERO,
         }
     }
 
     pub fn add(mut self, object: H) -> HittableList<H> {
         let object_bounding_box = object.bounding_box();
         self.objects.push(object);
-        self.bounding_box = AABB::from(self.bounding_box, object_bounding_box);
+        self.bounding_box = Aabb::from(self.bounding_box, object_bounding_box);
         self
     }
 }
 
 impl<H: Hittable> Hittable for HittableList<H> {
-    fn hit(&self, ray: &Ray, t: Interval) -> Option<HitRecord> {
+    fn hit(&self, ray: &Ray, t: Interval) -> Option<HitRecord<'_>> {
         self.objects.iter().fold(None, |closest, object| {
             let closest_so_far = closest.as_ref().map_or(t.max, |rec| rec.t);
             object
@@ -34,7 +34,7 @@ impl<H: Hittable> Hittable for HittableList<H> {
         })
     }
 
-    fn bounding_box(&self) -> AABB {
+    fn bounding_box(&self) -> Aabb {
         self.bounding_box
     }
 }

@@ -1,4 +1,4 @@
-use image::{ImageResult, Pixel, RgbImage};
+use image::{ImageResult,  RgbImage};
 
 use crate::{color::Color, vec3::Point3};
 
@@ -7,12 +7,12 @@ pub enum Texture {
     SolidColor {
         albedo: Color,
     },
-    CheckerTexture {
+    Checker {
         inv_scale: f32,
         even: Box<Texture>,
         odd: Box<Texture>,
     },
-    ImageTexture {
+    Image {
         image: RgbImage,
     },
 }
@@ -27,7 +27,7 @@ impl Texture {
     }
 
     pub fn checker_texture(scale: f32, even: Box<Texture>, odd: Box<Texture>) -> Self {
-        Self::CheckerTexture {
+        Self::Checker {
             inv_scale: 1.0 / scale,
             even,
             odd,
@@ -35,7 +35,7 @@ impl Texture {
     }
 
     pub fn image_texture(path: &str) -> ImageResult<Self> {
-        Ok(Self::ImageTexture {
+        Ok(Self::Image {
             image: image::open(path)?.to_rgb8(),
         })
     }
@@ -43,7 +43,7 @@ impl Texture {
     pub fn value(&self, u: f32, v: f32, p: Point3) -> Color {
         match self {
             Self::SolidColor { albedo } => *albedo,
-            Self::CheckerTexture {
+            Self::Checker {
                 inv_scale,
                 even,
                 odd,
@@ -60,7 +60,7 @@ impl Texture {
                     odd.value(u, v, p)
                 }
             }
-            Self::ImageTexture { image } => {
+            Self::Image { image } => {
                 let (w, h) = image.dimensions();
 
                 let u_ = u.clamp(0.0, 1.0);
@@ -69,7 +69,10 @@ impl Texture {
                 let i = ((u_ * w as f32) as u32).min(w - 1);
                 let j = ((v_ * h as f32) as u32).min(h - 1);
 
-                let [r, g, b] = image.get_pixel(i, j).0.map(|pixel| ((pixel as f32) / 255.0).powf(2.2));
+                let [r, g, b] = image
+                    .get_pixel(i, j)
+                    .0
+                    .map(|pixel| ((pixel as f32) / 255.0).powf(2.2));
 
                 Color::new(r, g, b)
             }

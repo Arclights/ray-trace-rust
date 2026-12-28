@@ -1,7 +1,6 @@
-use rand::Rng;
 
 use crate::{
-    aabb::AABB,
+    aabb::Aabb,
     hittable::{HitRecord, Hittable},
     interval::Interval,
     ray::Ray,
@@ -12,7 +11,7 @@ pub enum BVHNode<H: Hittable> {
     Branch {
         left: Box<BVHNode<H>>,
         right: Box<BVHNode<H>>,
-        bounding_box: AABB,
+        bounding_box: Aabb,
     },
 }
 
@@ -25,8 +24,8 @@ impl<H: Hittable> BVHNode<H> {
 
         let axis = objects
             .iter()
-            .fold(AABB::ZERO, |bounding_box, object| {
-                AABB::from(bounding_box, object.bounding_box())
+            .fold(Aabb::ZERO, |bounding_box, object| {
+                Aabb::from(bounding_box, object.bounding_box())
             })
             .longest_axis();
 
@@ -40,7 +39,7 @@ impl<H: Hittable> BVHNode<H> {
         let right_half = objects.split_off(objects.len() / 2);
         let left = Box::new(BVHNode::new(objects));
         let right = Box::new(BVHNode::new(right_half));
-        let bounding_box = AABB::from(left.bounding_box(), right.bounding_box());
+        let bounding_box = Aabb::from(left.bounding_box(), right.bounding_box());
         BVHNode::Branch {
             left,
             right,
@@ -50,10 +49,8 @@ impl<H: Hittable> BVHNode<H> {
 }
 
 impl<H: Hittable> Hittable for BVHNode<H> {
-    fn hit(&self, ray: &Ray, t: Interval) -> Option<HitRecord> {
-        if self.bounding_box().hit(ray, t).is_none() {
-            return None;
-        }
+    fn hit(&self, ray: &Ray, t: Interval) -> Option<HitRecord<'_>> {
+        self.bounding_box().hit(ray, t)?;
         match self {
             BVHNode::Leaf(object) => object.hit(ray, t),
             BVHNode::Branch { left, right, .. } => {
@@ -71,7 +68,7 @@ impl<H: Hittable> Hittable for BVHNode<H> {
         }
     }
 
-    fn bounding_box(&self) -> AABB {
+    fn bounding_box(&self) -> Aabb {
         match self {
             BVHNode::Leaf(object) => object.bounding_box(),
             BVHNode::Branch { bounding_box, .. } => *bounding_box,

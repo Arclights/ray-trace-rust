@@ -1,6 +1,6 @@
 use std::f32::consts::PI;
 
-use crate::aabb::AABB;
+use crate::aabb::Aabb;
 use crate::hittable::{HitRecord, Hittable};
 use crate::interval::Interval;
 use crate::material::Material;
@@ -11,7 +11,7 @@ pub struct Sphere {
     center: Ray,
     radius: f32,
     material: Material,
-    bounding_box: AABB,
+    bounding_box: Aabb,
 }
 
 impl Sphere {
@@ -21,7 +21,7 @@ impl Sphere {
             center: Ray::new0(center, Vec3::ZERO),
             radius: radius.max(0.0),
             material,
-            bounding_box: AABB::between(center - rvec, center + rvec),
+            bounding_box: Aabb::between(center - rvec, center + rvec),
         }
     }
 
@@ -33,19 +33,19 @@ impl Sphere {
     ) -> Sphere {
         let center = Ray::new0(center1, center2 - center1);
         let rvec = Vec3::new(radius, radius, radius);
-        let box1 = AABB::between(center.at(0.0) - rvec, center.at(0.0) + rvec);
-        let box2 = AABB::between(center.at(1.0) - rvec, center.at(1.0) + rvec);
+        let box1 = Aabb::between(center.at(0.0) - rvec, center.at(0.0) + rvec);
+        let box2 = Aabb::between(center.at(1.0) - rvec, center.at(1.0) + rvec);
         Sphere {
             center,
             radius: radius.max(0.0),
             material,
-            bounding_box: AABB::from(box1, box2),
+            bounding_box: Aabb::from(box1, box2),
         }
     }
 }
 
 impl Hittable for Sphere {
-    fn hit(&self, ray: &Ray, t: Interval) -> Option<HitRecord> {
+    fn hit(&self, ray: &Ray, t: Interval) -> Option<HitRecord<'_>> {
         let current_center = self.center.at(ray.time);
         let oc = current_center - ray.orig;
         let a = ray.dir.length_squared();
@@ -87,7 +87,7 @@ impl Hittable for Sphere {
         })
     }
 
-    fn bounding_box(&self) -> AABB {
+    fn bounding_box(&self) -> Aabb {
         self.bounding_box
     }
 }

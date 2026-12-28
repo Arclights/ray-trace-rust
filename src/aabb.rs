@@ -1,30 +1,30 @@
 use crate::{interval::Interval, ray::Ray, vec3::Point3};
 
 #[derive(Debug, Clone, Copy)]
-pub struct AABB {
+pub struct Aabb {
     pub x: Interval,
     pub y: Interval,
     pub z: Interval,
 }
 
-impl AABB {
-    pub const ZERO: AABB = AABB {
+impl Aabb {
+    pub const ZERO: Aabb = Aabb {
         x: Interval::EMPTY,
         y: Interval::EMPTY,
         z: Interval::EMPTY,
     };
-    pub fn from(box0: AABB, box1: AABB) -> AABB {
-        AABB {
+    pub fn from(box0: Aabb, box1: Aabb) -> Aabb {
+        Aabb {
             x: Interval::from(box0.x, box1.x),
             y: Interval::from(box0.y, box1.y),
             z: Interval::from(box0.z, box1.z),
         }
     }
 
-    pub fn between(a: Point3, b: Point3) -> AABB {
+    pub fn between(a: Point3, b: Point3) -> Aabb {
         // Treat the two points a and b as extrema for the bounding box, so we don't require a
         // particular minimum/maximum coordinate order.
-        AABB {
+        Aabb {
             x: if a.x() <= b.x() {
                 Interval {
                     min: a.x(),
@@ -65,7 +65,7 @@ impl AABB {
         let ray_orig = ray.orig;
         let ray_dir = ray.dir;
 
-        for axis in 0..3 as usize {
+        for axis in 0..3 {
             let ax = self.axis_interval(axis);
             let adinv = 1.0 / ray_dir[axis];
 
@@ -93,7 +93,7 @@ impl AABB {
             }
         }
 
-        return Some(t);
+        Some(t)
     }
 
     pub fn axis_interval(&self, n: usize) -> Interval {

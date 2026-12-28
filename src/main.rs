@@ -6,13 +6,12 @@ use ::image::ImageResult;
 use crate::bvh_node::BVHNode;
 use crate::camera::{Camera, CameraParams};
 use crate::color::Color;
-use crate::hittable::Hittable;
 use crate::hittable_list::HittableList;
 use crate::image::Image;
 use crate::material::Material::{self, Dielectric, Metal};
 use crate::ray::Ray;
 use crate::sphere::Sphere;
-use crate::texture::Texture::{self, CheckerTexture};
+use crate::texture::Texture::{self};
 use crate::utils::{random_float, random_float_range};
 use crate::vec3::{Point3, Vec3};
 
@@ -196,13 +195,6 @@ fn bouncing_spheres() -> (HittableList<BVHNode<Sphere>>, Camera) {
 fn checkered_spheres() -> (HittableList<Sphere>, Camera) {
     let checker =
         Texture::checker_texture_color(0.32, Color::new(0.2, 0.3, 0.1), Color::new(0.9, 0.9, 0.9));
-    Material::Lambertian {
-        texture: Box::new(Texture::checker_texture_color(
-            0.32,
-            Color::new(0.2, 0.3, 0.1),
-            Color::new(0.9, 0.9, 0.9),
-        )),
-    };
 
     let world = HittableList::new()
         .add(Sphere::new(
@@ -236,12 +228,13 @@ fn checkered_spheres() -> (HittableList<Sphere>, Camera) {
     (world, camera)
 }
 
-fn earth()->ImageResult<(HittableList<Sphere>, Camera)> {
+fn earth() -> ImageResult<(HittableList<Sphere>, Camera)> {
     let earth_texture = Texture::image_texture("earthmap.jpg")?;
-    let earth_surface = Material::Lambertian { texture: Box::new(earth_texture) };
+    let earth_surface = Material::Lambertian {
+        texture: Box::new(earth_texture),
+    };
     let globe = Sphere::new(Point3::new(0.0, 0.0, 0.0), 2.0, earth_surface);
-    let world = HittableList::new()
-        .add(globe);
+    let world = HittableList::new().add(globe);
 
     let camera = Camera::new(CameraParams {
         aspect_ratio: 16.0 / 9.0,
