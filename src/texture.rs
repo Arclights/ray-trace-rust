@@ -1,4 +1,4 @@
-use image::{ImageResult,  RgbImage};
+use image::{ImageResult, RgbImage};
 
 use crate::{color::Color, vec3::Point3};
 

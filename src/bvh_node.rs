@@ -1,4 +1,3 @@
-
 use crate::{
     aabb::Aabb,
     hittable::{HitRecord, Hittable},

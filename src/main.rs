@@ -6,6 +6,7 @@ use ::image::ImageResult;
 use crate::bvh_node::BVHNode;
 use crate::camera::{Camera, CameraParams};
 use crate::color::Color;
+use crate::hittable::Hittable;
 use crate::hittable_list::HittableList;
 use crate::image::Image;
 use crate::material::Material::{self, Dielectric, Metal};
@@ -31,14 +32,20 @@ mod utils;
 mod vec3;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let (world, camera) = earth()?;
-    // let (world, camera) = checkered_spheres();
-    // let (world, camera) = bouncing_spheres();
-    // let (world, camera) = setup_sample_scene();
+    let image = match std::env::args().nth(1).as_deref() {
+        Some("sample") => render(setup_sample_scene()),
+        Some("bouncing") => render(bouncing_spheres()),
+        Some("checkered") => render(checkered_spheres()),
+        Some("earth") => render(earth()?),
+        other => return Err(format!("unknown scene {other:?}").into()),
+    };
 
-    let image = camera.render(&world);
     write_to_ppm_file(image)?;
     Ok(())
+}
+
+fn render<H: Hittable>((world, camera): (H, Camera)) -> Image {
+    camera.render(&world)
 }
 
 fn write_to_ppm_file(
