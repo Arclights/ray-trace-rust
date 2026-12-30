@@ -10,6 +10,7 @@ use crate::hittable::Hittable;
 use crate::hittable_list::HittableList;
 use crate::image::Image;
 use crate::material::Material::{self, Dielectric, Metal};
+use crate::quad::Quad;
 use crate::ray::Ray;
 use crate::sphere::Sphere;
 use crate::texture::Texture::{self};
@@ -26,6 +27,7 @@ mod image;
 mod interval;
 mod material;
 mod perlin;
+mod quad;
 mod ray;
 mod sphere;
 mod texture;
@@ -39,6 +41,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some("checkered") => render(checkered_spheres()),
         Some("earth") => render(earth()?),
         Some("perlin") => render(perlin_spheres()),
+        Some("quad") => render(quads()),
         other => return Err(format!("unknown scene {other:?}").into()),
     };
 
@@ -287,6 +290,61 @@ fn perlin_spheres() -> (HittableList<Sphere>, Camera) {
         max_depth: 50,
         vertical_fov: 20.0,
         look_from: Point3::new(13.0, 2.0, 3.0),
+        look_at: Point3::new(0.0, 0.0, 0.0),
+        view_up: Vec3::new(0.0, 1.0, 0.0),
+        defocus_angle: 0.0,
+        focus_dist: 10.0,
+    });
+
+    (world, camera)
+}
+
+fn quads() -> (HittableList<Quad>, Camera) {
+    let left_red = Material::lambertian_from_color(Color::new(1.0, 0.2, 0.2));
+    let back_green = Material::lambertian_from_color(Color::new(0.2, 1.0, 0.2));
+    let right_blue = Material::lambertian_from_color(Color::new(0.2, 0.2, 1.0));
+    let upper_orange = Material::lambertian_from_color(Color::new(1.0, 0.5, 0.0));
+    let lower_teal = Material::lambertian_from_color(Color::new(0.2, 0.8, 0.8));
+
+    let world = HittableList::new()
+        .add(Quad::new(
+            Point3::new(-3.0, -2.0, 5.0),
+            Vec3::new(0.0, 0.0, -4.0),
+            Vec3::new(0.0, 4.0, 0.0),
+            left_red,
+        ))
+        .add(Quad::new(
+            Point3::new(-2.0, -2.0, 0.0),
+            Vec3::new(4.0, 0.0, 0.0),
+            Vec3::new(0.0, 4.0, 0.0),
+            back_green,
+        ))
+        .add(Quad::new(
+            Point3::new(3.0, -2.0, 1.0),
+            Vec3::new(0.0, 0.0, 4.0),
+            Vec3::new(0.0, 4.0, 0.0),
+            right_blue,
+        ))
+        .add(Quad::new(
+            Point3::new(-2.0, 3.0, 1.0),
+            Vec3::new(4.0, 0.0, 0.0),
+            Vec3::new(0.0, 0.0, 4.0),
+            upper_orange,
+        ))
+        .add(Quad::new(
+            Point3::new(-2.0, -3.0, 5.0),
+            Vec3::new(4.0, 0.0, 0.0),
+            Vec3::new(0.0, 0.0, -4.0),
+            lower_teal,
+        ));
+
+    let camera = Camera::new(CameraParams {
+        aspect_ratio: 1.0,
+        image_width: 400,
+        samples_per_pixel: 100,
+        max_depth: 50,
+        vertical_fov: 80.0,
+        look_from: Point3::new(0.0, 0.0, 9.0),
         look_at: Point3::new(0.0, 0.0, 0.0),
         view_up: Vec3::new(0.0, 1.0, 0.0),
         defocus_angle: 0.0,

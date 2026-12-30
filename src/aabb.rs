@@ -13,52 +13,42 @@ impl Aabb {
         y: Interval::EMPTY,
         z: Interval::EMPTY,
     };
+
+    const DELTA: f32 = 0.0001;
+
+    pub fn new(x: Interval, y: Interval, z: Interval) -> Aabb {
+        Aabb {
+            x: Self::ensure_delta(x),
+            y: Self::ensure_delta(y),
+            z: Self::ensure_delta(z),
+        }
+    }
+
     pub fn from(box0: Aabb, box1: Aabb) -> Aabb {
         Aabb {
-            x: Interval::from(box0.x, box1.x),
-            y: Interval::from(box0.y, box1.y),
-            z: Interval::from(box0.z, box1.z),
+            x: Self::ensure_delta(Interval::from(box0.x, box1.x)),
+            y: Self::ensure_delta(Interval::from(box0.y, box1.y)),
+            z: Self::ensure_delta(Interval::from(box0.z, box1.z)),
         }
     }
 
     pub fn between(a: Point3, b: Point3) -> Aabb {
         // Treat the two points a and b as extrema for the bounding box, so we don't require a
         // particular minimum/maximum coordinate order.
-        Aabb {
-            x: if a.x() <= b.x() {
-                Interval {
-                    min: a.x(),
-                    max: b.x(),
-                }
-            } else {
-                Interval {
-                    min: b.x(),
-                    max: a.x(),
-                }
-            },
-            y: if a.y() <= b.y() {
-                Interval {
-                    min: a.y(),
-                    max: b.y(),
-                }
-            } else {
-                Interval {
-                    min: b.y(),
-                    max: a.y(),
-                }
-            },
-            z: if a.z() <= b.z() {
-                Interval {
-                    min: a.z(),
-                    max: b.z(),
-                }
-            } else {
-                Interval {
-                    min: b.z(),
-                    max: a.z(),
-                }
-            },
-        }
+        Aabb::new(
+            Self::ensure_delta(Interval {
+                min: a.x().min(b.x()),
+                max: a.x().max(b.x()),
+            }),
+            Self::ensure_delta(Interval {
+                min: a.y().min(b.y()),
+                max: a.y().max(b.y()),
+            }),
+            Self::ensure_delta(Interval {
+                min: a.z().min(b.z()),
+                max: a.z().max(b.z()),
+            }),
+        )
     }
 
     pub fn hit(&self, ray: &Ray, mut t: Interval) -> Option<Interval> {
@@ -120,6 +110,14 @@ impl Aabb {
             } else {
                 2
             }
+        }
+    }
+
+    fn ensure_delta(i: Interval) -> Interval {
+        if i.size() < Self::DELTA {
+            i.pad(Self::DELTA)
+        } else {
+            i
         }
     }
 }
