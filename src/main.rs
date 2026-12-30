@@ -25,6 +25,7 @@ mod hittable_list;
 mod image;
 mod interval;
 mod material;
+mod perlin;
 mod ray;
 mod sphere;
 mod texture;
@@ -37,6 +38,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some("bouncing") => render(bouncing_spheres()),
         Some("checkered") => render(checkered_spheres()),
         Some("earth") => render(earth()?),
+        Some("perlin") => render(perlin_spheres()),
         other => return Err(format!("unknown scene {other:?}").into()),
     };
 
@@ -257,4 +259,39 @@ fn earth() -> ImageResult<(HittableList<Sphere>, Camera)> {
     });
 
     Ok((world, camera))
+}
+
+fn perlin_spheres() -> (HittableList<Sphere>, Camera) {
+    let perlin_texture = Texture::perline_texture(4.0);
+
+    let world = HittableList::new()
+        .add(Sphere::new(
+            Point3::new(0.0, -1000.0, 0.0),
+            1000.0,
+            Material::Lambertian {
+                texture: perlin_texture.clone().into(),
+            },
+        ))
+        .add(Sphere::new(
+            Point3::new(0.0, 2.0, 0.0),
+            2.0,
+            Material::Lambertian {
+                texture: perlin_texture.clone().into(),
+            },
+        ));
+
+    let camera = Camera::new(CameraParams {
+        aspect_ratio: 16.0 / 9.0,
+        image_width: 400,
+        samples_per_pixel: 100,
+        max_depth: 50,
+        vertical_fov: 20.0,
+        look_from: Point3::new(13.0, 2.0, 3.0),
+        look_at: Point3::new(0.0, 0.0, 0.0),
+        view_up: Vec3::new(0.0, 1.0, 0.0),
+        defocus_angle: 0.0,
+        focus_dist: 10.0,
+    });
+
+    (world, camera)
 }

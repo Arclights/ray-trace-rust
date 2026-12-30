@@ -1,6 +1,6 @@
 use image::{ImageResult, RgbImage};
 
-use crate::{color::Color, vec3::Point3};
+use crate::{color::Color, perlin::Perlin, vec3::Point3};
 
 #[derive(Debug, Clone)]
 pub enum Texture {
@@ -14,6 +14,10 @@ pub enum Texture {
     },
     Image {
         image: RgbImage,
+    },
+    Noise {
+        noise: Box<Perlin>,
+        scale: f32,
     },
 }
 
@@ -38,6 +42,13 @@ impl Texture {
         Ok(Self::Image {
             image: image::open(path)?.to_rgb8(),
         })
+    }
+
+    pub fn perline_texture(scale: f32) -> Self {
+        Self::Noise {
+            noise: Perlin::new().into(),
+            scale,
+        }
     }
 
     pub fn value(&self, u: f32, v: f32, p: Point3) -> Color {
@@ -75,6 +86,9 @@ impl Texture {
                     .map(|pixel| ((pixel as f32) / 255.0).powf(2.2));
 
                 Color::new(r, g, b)
+            }
+            Self::Noise { noise, scale } => {
+                Color::new(0.5, 0.5, 0.5) * (1.0 + (noise.turb(p, 7) * 10.0 + p.z() * scale).sin())
             }
         }
     }
