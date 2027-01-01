@@ -8,6 +8,7 @@ pub enum Material {
     Metal { albedo: Color, fuzz: f32 },
     Dielectric { refraction_index: f32 },
     DiffuseLight { texture: Box<Texture> },
+    Isotropic { texture: Box<Texture> },
 }
 
 impl Material {
@@ -19,6 +20,12 @@ impl Material {
 
     pub fn diffuse_light_from_color(color: Color) -> Self {
         Self::DiffuseLight {
+            texture: Box::new(Texture::SolidColor { albedo: color }),
+        }
+    }
+
+    pub fn isotropic_from_color(color: Color) -> Self {
+        Material::Isotropic {
             texture: Box::new(Texture::SolidColor { albedo: color }),
         }
     }
@@ -60,6 +67,10 @@ impl Material {
                 Some((scattered, attenuation))
             }
             Material::DiffuseLight { texture: _ } => None,
+            Material::Isotropic { texture } => Some((
+                Ray::new(rec.p, Vec3::random_unit_vector(), ray_in.time),
+                texture.value(rec.u, rec.v, rec.p),
+            )),
         }
     }
 

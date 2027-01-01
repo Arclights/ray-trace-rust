@@ -6,6 +6,7 @@ use ::image::ImageResult;
 use crate::bvh_node::BVHNode;
 use crate::camera::{Camera, CameraParams};
 use crate::color::Color;
+use crate::constant_medium::ConstantMedium;
 use crate::hittable::Hittable;
 use crate::hittable_list::HittableList;
 use crate::image::Image;
@@ -23,6 +24,7 @@ mod aabb;
 mod bvh_node;
 mod camera;
 mod color;
+mod constant_medium;
 mod hittable;
 mod hittable_list;
 mod image;
@@ -48,6 +50,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some("quad") => render(quads()),
         Some("light") => render(simple_light()),
         Some("cornell") => render(cornell_box()),
+        Some("smoke") => render(cornell_smoke()),
         other => return Err(format!("unknown scene {other:?}").into()),
     };
 
@@ -452,16 +455,6 @@ fn cornell_box() -> (HittableList<Shape>, Camera) {
             Vec3::new(0.0, 555.0, 0.0),
             white.clone(),
         ))
-        // .add(Quad::quad_box(
-        //     Point3::new(130.0, 0.0, 65.0),
-        //     Point3::new(295.0, 165.0, 230.0),
-        //     white.clone(),
-        // ))
-        // .add(Quad::quad_box(
-        //     Point3::new(265.0, 0.0, 295.0),
-        //     Point3::new(430.0, 330.0, 460.0),
-        //     white.clone(),
-        // ));
         .add(Translate::new(
             RotateY::new(
                 Quad::quad_box(
@@ -487,6 +480,101 @@ fn cornell_box() -> (HittableList<Shape>, Camera) {
             )
             .into(),
             Vec3::new(130.0, 0.0, 65.0),
+        ));
+
+    let camera = Camera::new(CameraParams {
+        aspect_ratio: 1.0,
+        image_width: 600,
+        samples_per_pixel: 200,
+        max_depth: 50,
+        vertical_fov: 40.0,
+        look_from: Point3::new(278.0, 278.0, -800.0),
+        look_at: Point3::new(278.0, 278.0, 0.0),
+        view_up: Vec3::new(0.0, 1.0, 0.0),
+        defocus_angle: 0.0,
+        focus_dist: 10.0,
+        background: Color::new(0.0, 0.0, 0.0),
+    });
+
+    (world, camera)
+}
+
+fn cornell_smoke() -> (HittableList<Shape>, Camera) {
+    let red = Material::lambertian_from_color(Color::new(0.65, 0.05, 0.05));
+    let white = Material::lambertian_from_color(Color::new(0.73, 0.73, 0.73));
+    let green = Material::lambertian_from_color(Color::new(0.12, 0.45, 0.15));
+    let light = Material::diffuse_light_from_color(Color::new(7.0, 7.0, 7.0));
+
+    let world = HittableList::new()
+        .add(Quad::new(
+            Point3::new(555.0, 0.0, 0.0),
+            Vec3::new(0.0, 555.0, 0.0),
+            Vec3::new(0.0, 0.0, 555.0),
+            green,
+        ))
+        .add(Quad::new(
+            Point3::new(0.0, 0.0, 0.0),
+            Vec3::new(0.0, 555.0, 0.0),
+            Vec3::new(0.0, 0.0, 555.0),
+            red,
+        ))
+        .add(Quad::new(
+            Point3::new(113.0, 554.0, 127.0),
+            Vec3::new(330.0, 0.0, 0.0),
+            Vec3::new(0.0, 0.0, 305.0),
+            light,
+        ))
+        .add(Quad::new(
+            Point3::new(0.0, 0.0, 0.0),
+            Vec3::new(555.0, 0.0, 0.0),
+            Vec3::new(0.0, 0.0, 555.0),
+            white.clone(),
+        ))
+        .add(Quad::new(
+            Point3::new(555.0, 555.0, 555.0),
+            Vec3::new(-555.0, 0.0, 0.0),
+            Vec3::new(0.0, 0.0, -555.0),
+            white.clone(),
+        ))
+        .add(Quad::new(
+            Point3::new(0.0, 0.0, 555.0),
+            Vec3::new(555.0, 0.0, 0.0),
+            Vec3::new(0.0, 555.0, 0.0),
+            white.clone(),
+        ))
+        .add(ConstantMedium::new(
+            Translate::new(
+                RotateY::new(
+                    Quad::quad_box(
+                        Point3::new(0.0, 0.0, 0.0),
+                        Point3::new(165.0, 330.0, 165.0),
+                        white.clone(),
+                    )
+                    .into(),
+                    15.0,
+                )
+                .into(),
+                Vec3::new(265.0, 0.0, 295.0),
+            ),
+            0.01,
+            Color::new(0.0, 0.0, 0.0),
+        ))
+        .add(ConstantMedium::new(
+            Translate::new(
+                RotateY::new(
+                    Quad::quad_box(
+                        Point3::new(0.0, 0.0, 0.0),
+                        Point3::new(165.0, 165.0, 165.0),
+                        white.clone(),
+                    )
+                    .into(),
+                    -18.0,
+                )
+                .into(),
+                Vec3::new(130.0, 0.0, 65.0),
+            ),
+            0.01,
+            Color::new(1.0, 1.0, 1.0),
         ));
 
     let camera = Camera::new(CameraParams {
