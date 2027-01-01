@@ -5,7 +5,7 @@ use crate::{
     ray::Ray,
 };
 
-pub enum BVHNode<H: Hittable> {
+pub enum BVHNode<H> {
     Leaf(H),
     Branch {
         left: Box<BVHNode<H>>,

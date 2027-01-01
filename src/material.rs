@@ -1,15 +1,24 @@
-use crate::{hittable::HitRecord, texture::Texture, utils::random_float, Color, Ray, Vec3};
+use crate::{
+    hittable::HitRecord, texture::Texture, utils::random_float, vec3::Point3, Color, Ray, Vec3,
+};
 
 #[derive(Debug, Clone)]
 pub enum Material {
     Lambertian { texture: Box<Texture> },
     Metal { albedo: Color, fuzz: f32 },
     Dielectric { refraction_index: f32 },
+    DiffuseLight { texture: Box<Texture> },
 }
 
 impl Material {
     pub fn lambertian_from_color(color: Color) -> Self {
         Self::Lambertian {
+            texture: Box::new(Texture::SolidColor { albedo: color }),
+        }
+    }
+
+    pub fn diffuse_light_from_color(color: Color) -> Self {
+        Self::DiffuseLight {
             texture: Box::new(Texture::SolidColor { albedo: color }),
         }
     }
@@ -50,6 +59,14 @@ impl Material {
 
                 Some((scattered, attenuation))
             }
+            Material::DiffuseLight { texture: _ } => None,
+        }
+    }
+
+    pub fn emitted(&self, u: f32, v: f32, p: Point3) -> Color {
+        match self {
+            Material::DiffuseLight { texture } => texture.value(u, v, p),
+            _ => Color::ZERO,
         }
     }
 }

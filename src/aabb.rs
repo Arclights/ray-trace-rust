@@ -1,4 +1,10 @@
-use crate::{interval::Interval, ray::Ray, vec3::Point3};
+use std::ops::Add;
+
+use crate::{
+    interval::Interval,
+    ray::Ray,
+    vec3::{Point3, Vec3},
+};
 
 #[derive(Debug, Clone, Copy)]
 pub struct Aabb {
@@ -119,5 +125,13 @@ impl Aabb {
         } else {
             i
         }
+    }
+}
+
+impl Add<Vec3> for Aabb {
+    type Output = Aabb;
+
+    fn add(self, rhs: Vec3) -> Self::Output {
+        Aabb::new(self.x + rhs.x(), self.y + rhs.y(), self.z + rhs.z())
     }
 }

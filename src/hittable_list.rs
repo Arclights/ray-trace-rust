@@ -3,7 +3,7 @@ use crate::hittable::{HitRecord, Hittable};
 use crate::interval::Interval;
 use crate::Ray;
 
-pub struct HittableList<H: Hittable> {
+pub struct HittableList<H> {
     pub objects: Vec<H>,
     bounding_box: Aabb,
 }
@@ -16,9 +16,10 @@ impl<H: Hittable> HittableList<H> {
         }
     }
 
-    pub fn add(mut self, object: H) -> HittableList<H> {
-        let object_bounding_box = object.bounding_box();
-        self.objects.push(object);
+    pub fn add(mut self, object: impl Into<H>) -> HittableList<H> {
+        let o = object.into();
+        let object_bounding_box = o.bounding_box();
+        self.objects.push(o);
         self.bounding_box = Aabb::from(self.bounding_box, object_bounding_box);
         self
     }

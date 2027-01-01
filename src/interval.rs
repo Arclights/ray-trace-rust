@@ -1,3 +1,5 @@
+use std::ops::Add;
+
 #[derive(Debug, Clone, Copy)]
 pub struct Interval {
     pub min: f32,
@@ -45,5 +47,13 @@ impl Interval {
     pub fn pad(&self, delta: f32) -> Interval {
         let padding = delta / 2.0;
         Interval::new(self.min - padding, self.max + padding)
+    }
+}
+
+impl Add<f32> for Interval {
+    type Output = Interval;
+
+    fn add(self, rhs: f32) -> Self::Output {
+        Interval::new(self.min + rhs, self.max + rhs)
     }
 }

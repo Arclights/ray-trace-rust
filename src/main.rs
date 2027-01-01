@@ -12,8 +12,10 @@ use crate::image::Image;
 use crate::material::Material::{self, Dielectric, Metal};
 use crate::quad::Quad;
 use crate::ray::Ray;
+use crate::shape::Shape;
 use crate::sphere::Sphere;
 use crate::texture::Texture::{self};
+use crate::translate::{RotateY, Translate};
 use crate::utils::{random_float, random_float_range};
 use crate::vec3::{Point3, Vec3};
 
@@ -29,8 +31,10 @@ mod material;
 mod perlin;
 mod quad;
 mod ray;
+mod shape;
 mod sphere;
 mod texture;
+mod translate;
 mod utils;
 mod vec3;
 
@@ -42,6 +46,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some("earth") => render(earth()?),
         Some("perlin") => render(perlin_spheres()),
         Some("quad") => render(quads()),
+        Some("light") => render(simple_light()),
+        Some("cornell") => render(cornell_box()),
         other => return Err(format!("unknown scene {other:?}").into()),
     };
 
@@ -119,6 +125,7 @@ fn setup_sample_scene() -> (HittableList<Sphere>, Camera) {
         view_up: Vec3::new(0.0, 1.0, 0.0),
         defocus_angle: 10.0,
         focus_dist: 3.4,
+        background: Color::new(0.7, 0.8, 1.0),
     });
     (world, camera)
 }
@@ -199,6 +206,7 @@ fn bouncing_spheres() -> (HittableList<BVHNode<Sphere>>, Camera) {
         view_up: Vec3::new(0.0, 1.0, 0.0),
         defocus_angle: 0.6,
         focus_dist: 10.0,
+        background: Color::new(0.7, 0.8, 1.0),
     });
 
     (HittableList::new().add(BVHNode::new(world.objects)), camera)
@@ -235,6 +243,7 @@ fn checkered_spheres() -> (HittableList<Sphere>, Camera) {
         view_up: Vec3::new(0.0, 1.0, 0.0),
         defocus_angle: 0.0,
         focus_dist: 10.0,
+        background: Color::new(0.7, 0.8, 1.0),
     });
 
     (world, camera)
@@ -259,6 +268,7 @@ fn earth() -> ImageResult<(HittableList<Sphere>, Camera)> {
         view_up: Vec3::new(0.0, 1.0, 0.0),
         defocus_angle: 0.0,
         focus_dist: 10.0,
+        background: Color::new(0.7, 0.8, 1.0),
     });
 
     Ok((world, camera))
@@ -294,6 +304,7 @@ fn perlin_spheres() -> (HittableList<Sphere>, Camera) {
         view_up: Vec3::new(0.0, 1.0, 0.0),
         defocus_angle: 0.0,
         focus_dist: 10.0,
+        background: Color::new(0.7, 0.8, 1.0),
     });
 
     (world, camera)
@@ -349,6 +360,147 @@ fn quads() -> (HittableList<Quad>, Camera) {
         view_up: Vec3::new(0.0, 1.0, 0.0),
         defocus_angle: 0.0,
         focus_dist: 10.0,
+        background: Color::new(0.7, 0.8, 1.0),
+    });
+
+    (world, camera)
+}
+
+fn simple_light() -> (HittableList<Shape>, Camera) {
+    let pertext = Texture::perline_texture(4.0);
+    let permat = Material::Lambertian {
+        texture: pertext.into(),
+    };
+    let difflight = Material::diffuse_light_from_color(Color::new(4.0, 4.0, 4.0));
+
+    let world = HittableList::new()
+        .add(Sphere::new(
+            Point3::new(0.0, -1000.0, 0.0),
+            1000.0,
+            permat.clone(),
+        ))
+        .add(Sphere::new(Point3::new(0.0, 2.0, 0.0), 2.0, permat.clone()))
+        .add(Sphere::new(
+            Point3::new(0.0, 7.0, 0.0),
+            2.0,
+            difflight.clone(),
+        ))
+        .add(Quad::new(
+            Point3::new(3.0, 1.0, -2.0),
+            Vec3::new(2.0, 0.0, 0.0),
+            Vec3::new(0.0, 2.0, 0.0),
+            difflight.clone(),
+        ));
+
+    let camera = Camera::new(CameraParams {
+        aspect_ratio: 16.0 / 9.0,
+        image_width: 400,
+        samples_per_pixel: 100,
+        max_depth: 50,
+        vertical_fov: 20.0,
+        look_from: Point3::new(26.0, 3.0, 6.0),
+        look_at: Point3::new(0.0, 2.0, 0.0),
+        view_up: Vec3::new(0.0, 1.0, 0.0),
+        defocus_angle: 0.0,
+        focus_dist: 10.0,
+        background: Color::new(0.0, 0.0, 0.0),
+    });
+
+    (world, camera)
+}
+
+fn cornell_box() -> (HittableList<Shape>, Camera) {
+    let red = Material::lambertian_from_color(Color::new(0.65, 0.05, 0.05));
+    let white = Material::lambertian_from_color(Color::new(0.73, 0.73, 0.73));
+    let green = Material::lambertian_from_color(Color::new(0.12, 0.45, 0.15));
+    let light = Material::diffuse_light_from_color(Color::new(15.0, 15.0, 15.0));
+
+    let world = HittableList::new()
+        .add(Quad::new(
+            Point3::new(555.0, 0.0, 0.0),
+            Vec3::new(0.0, 555.0, 0.0),
+            Vec3::new(0.0, 0.0, 555.0),
+            green,
+        ))
+        .add(Quad::new(
+            Point3::new(0.0, 0.0, 0.0),
+            Vec3::new(0.0, 555.0, 0.0),
+            Vec3::new(0.0, 0.0, 555.0),
+            red,
+        ))
+        .add(Quad::new(
+            Point3::new(343.0, 554.0, 332.0),
+            Vec3::new(-130.0, 0.0, 0.0),
+            Vec3::new(0.0, 0.0, -105.0),
+            light,
+        ))
+        .add(Quad::new(
+            Point3::new(0.0, 0.0, 0.0),
+            Vec3::new(555.0, 0.0, 0.0),
+            Vec3::new(0.0, 0.0, 555.0),
+            white.clone(),
+        ))
+        .add(Quad::new(
+            Point3::new(555.0, 555.0, 555.0),
+            Vec3::new(-555.0, 0.0, 0.0),
+            Vec3::new(0.0, 0.0, -555.0),
+            white.clone(),
+        ))
+        .add(Quad::new(
+            Point3::new(0.0, 0.0, 555.0),
+            Vec3::new(555.0, 0.0, 0.0),
+            Vec3::new(0.0, 555.0, 0.0),
+            white.clone(),
+        ))
+        // .add(Quad::quad_box(
+        //     Point3::new(130.0, 0.0, 65.0),
+        //     Point3::new(295.0, 165.0, 230.0),
+        //     white.clone(),
+        // ))
+        // .add(Quad::quad_box(
+        //     Point3::new(265.0, 0.0, 295.0),
+        //     Point3::new(430.0, 330.0, 460.0),
+        //     white.clone(),
+        // ));
+        .add(Translate::new(
+            RotateY::new(
+                Quad::quad_box(
+                    Point3::new(0.0, 0.0, 0.0),
+                    Point3::new(165.0, 330.0, 165.0),
+                    white.clone(),
+                )
+                .into(),
+                15.0,
+            )
+            .into(),
+            Vec3::new(265.0, 0.0, 295.0),
+        ))
+        .add(Translate::new(
+            RotateY::new(
+                Quad::quad_box(
+                    Point3::new(0.0, 0.0, 0.0),
+                    Point3::new(165.0, 165.0, 165.0),
+                    white.clone(),
+                )
+                .into(),
+                -18.0,
+            )
+            .into(),
+            Vec3::new(130.0, 0.0, 65.0),
+        ));
+
+    let camera = Camera::new(CameraParams {
+        aspect_ratio: 1.0,
+        image_width: 600,
+        samples_per_pixel: 200,
+        max_depth: 50,
+        vertical_fov: 40.0,
+        look_from: Point3::new(278.0, 278.0, -800.0),
+        look_at: Point3::new(278.0, 278.0, 0.0),
+        view_up: Vec3::new(0.0, 1.0, 0.0),
+        defocus_angle: 0.0,
+        focus_dist: 10.0,
+        background: Color::new(0.0, 0.0, 0.0),
     });
 
     (world, camera)

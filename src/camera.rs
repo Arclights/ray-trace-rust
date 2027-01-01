@@ -20,6 +20,7 @@ pub struct Camera {
     defocus_angle: f32,
     defocus_disk_u: Vec3,
     defocus_disk_v: Vec3,
+    background: Color,
 }
 
 pub struct CameraParams {
@@ -33,6 +34,7 @@ pub struct CameraParams {
     pub view_up: Vec3,
     pub defocus_angle: f32,
     pub focus_dist: f32,
+    pub background: Color,
 }
 
 impl Camera {
@@ -48,6 +50,7 @@ impl Camera {
             view_up,
             defocus_angle,
             focus_dist,
+            background,
         }: CameraParams,
     ) -> Camera {
         let image_height = ((image_width as f32) / aspect_ratio).max(1.0) as usize;
@@ -97,6 +100,7 @@ impl Camera {
             defocus_angle,
             defocus_disk_u,
             defocus_disk_v,
+            background,
         }
     }
 
@@ -142,14 +146,17 @@ impl Camera {
         }
 
         let Some(rec) = world.hit(ray, Interval::new(0.001, f32::INFINITY)) else {
-            return Self::sky_color(ray);
+            return self.background;
         };
+
+        let color_from_emission = rec.material.emitted(rec.u, rec.v, rec.p);
 
         match rec.material.scatter(ray, &rec) {
             Some((scattered, attenuation)) => {
-                self.ray_color(&scattered, depth - 1, world) * attenuation
+                let color_from_scatter = self.ray_color(&scattered, depth - 1, world) * attenuation;
+                color_from_emission + color_from_scatter
             }
-            None => Color::ZERO,
+            None => color_from_emission,
         }
     }
 
